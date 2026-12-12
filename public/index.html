@@ -1,0 +1,1179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Border Checkpoint Desk</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    --bg: #0b0e11; --slate: #1a2127; --slate-hi: #252e36; --well: #06090b;
+    --text: #f2f5f3; --dim: #a7b4bb; --amber: #ffc21a; --red: #ff3b30; --green: #2dff8a; --cyan: #22e6ff;
+    --paper: #ebe4ce; --ink: #14130f;
+    --r: 8px;
+    --glide: cubic-bezier(.22,1,.36,1);
+    --spring: cubic-bezier(.34,1.45,.5,1);
+    --mono: ui-monospace, "DejaVu Sans Mono", Menlo, Consolas, monospace;
+    --stencil: "DejaVu Sans Condensed", "Roboto Condensed", "Arial Narrow", "Helvetica Neue", sans-serif;
+    --lift: inset 0 1px 0 rgba(255,255,255,.08), 0 2px 0 #05070a, 0 14px 28px -12px rgba(0,0,0,.85);
+    --sunk: inset 0 3px 8px rgba(0,0,0,.85), inset 0 0 0 1px rgba(0,0,0,.6), 0 1px 0 rgba(255,255,255,.09);
+    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .6 0 0 0 0 .66 0 0 0 0 .7 0 0 0 .16 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+    --guilloche: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='40' fill='none' stroke='%23306a7c' stroke-opacity='.2' stroke-width='.7'%3E%3Cpath d='M0 20Q20 0 40 20T80 20M0 20Q20 40 40 20T80 20M0 12Q20 -8 40 12T80 12M0 28Q20 48 40 28T80 28M0 4Q20 24 40 4T80 4M0 36Q20 16 40 36T80 36'/%3E%3C/svg%3E");
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh; color: var(--text); font: 14px/1.4 var(--mono); padding: 12px;
+    background:
+      var(--grain),
+      radial-gradient(1100px 520px at 50% -80px, rgba(255,226,170,.17), transparent 70%),
+      radial-gradient(700px 700px at 50% 45%, rgba(120,170,200,.07), transparent 70%),
+      var(--bg);
+  }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  button:focus-visible, [role="button"]:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
+  h2 { font: 700 13px var(--stencil); letter-spacing: .2em; color: var(--amber); text-transform: uppercase; margin-bottom: 10px; }
+  .panel { min-width: 0; padding: 12px; border-radius: var(--r); box-shadow: var(--lift);
+    background: var(--grain), linear-gradient(180deg, var(--slate-hi), var(--slate) 45%, #141a1f); }
+
+  /* HUD gauges */
+  .hud { display: grid; grid-template-columns: minmax(150px, auto) minmax(110px, auto) minmax(150px, auto) minmax(0, 1fr) auto; gap: 12px; margin-bottom: 12px; }
+  .stat small { display: block; font: 700 11px var(--stencil); letter-spacing: .18em; color: var(--dim); margin-bottom: 6px; }
+  .readout { display: flex; flex-wrap: wrap; align-items: center; min-height: 36px; padding: 4px 10px; border-radius: 5px; background: var(--well); box-shadow: var(--sunk); }
+  .readout b { font-size: 22px; font-variant-numeric: tabular-nums; color: #ffe9a8; text-shadow: 0 0 10px rgba(255,194,26,.45); }
+  .pips { display: flex; gap: 10px; flex-wrap: wrap; }
+  .pip { width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #5a1d19, #200806); box-shadow: inset 0 0 0 2px #7d2a24; }
+  .pip.on { background: radial-gradient(circle at 35% 30%, #ffd0cc, var(--red) 45%, #8a0d06); box-shadow: 0 0 14px 2px rgba(255,59,48,.8); }
+  .pill { display: inline-block; margin: 2px 6px 2px 0; padding: 2px 10px; border-radius: 4px; color: var(--dim); }
+  .pill.on { background: var(--amber); color: #000; font-weight: 700; box-shadow: 0 0 14px rgba(255,194,26,.6); }
+  .alerts { min-height: 46px; margin-bottom: 12px; padding: 12px 14px; border-radius: var(--r); color: var(--dim); background: var(--well); box-shadow: var(--sunk); }
+  .alerts.hot { color: #fff; font-weight: 700; background: repeating-linear-gradient(135deg, #46040080 0 14px, #2c020080 14px 28px), #3a0300; box-shadow: inset 0 0 0 2px var(--red), 0 0 22px rgba(255,59,48,.45); }
+  .alerts ul { list-style: none; }
+  .alerts li::before { content: "▲ "; color: var(--red); }
+
+  /* Requisition modules */
+  .shop { margin-bottom: 12px; }
+  #upgrades { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 10px; }
+  .buy { position: relative; overflow: hidden; display: grid; grid-template-columns: 34px 1fr auto; align-items: center; gap: 10px; min-height: 44px; padding: 6px 12px; text-align: left; border: 0; border-radius: 6px;
+    background: linear-gradient(180deg, #1c2328, #0d1114); box-shadow: var(--lift); color: var(--text); transition: transform .35s var(--spring), box-shadow .35s var(--glide), filter .3s, color .3s; }
+  .buy { font-size: 13px; line-height: 1.25; }
+  .buy b { white-space: nowrap; }
+  .switch { display: flex; align-items: center; justify-content: center; width: 34px; height: 18px; border-radius: 9px; background: #000; box-shadow: var(--sunk); }
+  .switch::before { content: ""; width: 12px; height: 12px; border-radius: 50%; background: #59666e; transform: translateX(-7px); transition: transform .4s var(--spring), background .3s; }
+  .switch svg { display: none; }
+  .buy.ready { background: linear-gradient(180deg, #4a3705, #1f1702); box-shadow: inset 0 0 0 2px var(--amber), 0 0 18px rgba(255,194,26,.35); }
+  .buy.ready b { color: var(--amber); }
+  .buy.ready .switch::before { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+  .buy.ready:hover { transform: translateY(-2px); }
+  .buy.ready:hover .switch::before { transform: translateX(7px); }
+  .buy.ready:active { transform: translateY(1px); }
+  .buy.ready::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(105deg, transparent 35%, rgba(255,240,190,.55) 50%, transparent 65%); transform: translateX(-100%); animation: glint 1.4s ease-in-out 3; }
+  .buy:disabled { cursor: not-allowed; }
+  .buy:disabled:not(.installed) { color: #8b979e; background: #11161a; box-shadow: var(--sunk); }
+  .buy.installed { background: linear-gradient(180deg, #0d4a2a, #062a17); box-shadow: inset 0 0 0 2px var(--green); }
+  .buy.installed b { color: var(--green); }
+  .buy.installed .switch { background: var(--green); color: #04200f; box-shadow: 0 0 10px rgba(45,255,138,.6); }
+  .buy.installed .switch::before { display: none; }
+  .buy.installed .switch svg { display: block; }
+  .shop.off .buy { filter: saturate(.3) brightness(.7); }
+  @media (min-width: 1200px) {
+    .shop { display: grid; grid-template-columns: 130px 1fr; align-items: center; gap: 12px; }
+    .shop h2 { margin: 0; }
+  }
+  @keyframes glint { to { transform: translateX(100%); } }
+
+  /* Desk layout */
+  main { display: grid; grid-template-columns: minmax(280px, 340px) minmax(320px, 1fr) minmax(280px, 340px); gap: 12px; align-items: stretch; }
+  .col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .grow { flex: 1; }
+  @media (max-width: 1340px) { main { align-items: start; } }
+  @media (max-width: 1000px) { main { grid-template-columns: minmax(0, 1fr); } .hud { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .menu { grid-column: 1 / -1; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); } }
+
+  /* Paper documents */
+  .doc { color: var(--ink); border-radius: var(--r); overflow: hidden; background: var(--guilloche), radial-gradient(120% 90% at 30% 0%, #f8f3e3, var(--paper) 60%, #d8cfb2);
+    box-shadow: 0 1px 1px rgba(0,0,0,.6), 0 4px 6px rgba(0,0,0,.45), 0 18px 30px -8px rgba(0,0,0,.75); transition: transform .55s var(--spring), box-shadow .45s var(--glide); }
+  .ktp { transform: rotate(-.8deg); }
+  .stnk { transform: rotate(.7deg); }
+  .doc:hover, .doc:focus-within { transform: rotate(0deg) translateY(-2px); box-shadow: 0 2px 2px rgba(0,0,0,.6), 0 10px 14px rgba(0,0,0,.4), 0 28px 40px -10px rgba(0,0,0,.75); }
+  .doc header { position: relative; display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; font: 700 14px var(--stencil); letter-spacing: .12em; color: #fff; text-shadow: 0 1px 1px rgba(0,0,0,.6); }
+  .ktp header { background: linear-gradient(180deg, #1466ab, #0a4474); padding-bottom: 14px; }
+  .stnk header { background: linear-gradient(180deg, #9a2b20, #691a12); }
+  .sim { transform: rotate(.4deg); }
+  .sim header { background: linear-gradient(180deg, #4b5a63, #2c373e); padding-top: 5px; padding-bottom: 5px; }
+  .sim .body { padding: 6px 10px; }
+  .sim .fields { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 3px 8px; }
+  .sim .field { grid-template-columns: minmax(0, 1fr); align-content: center; }
+  .holo { position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: linear-gradient(100deg, #8ff7ff, #b6ffcf, #fff3a0, #ffc2a8, #e8ffff, #8ff7ff, #b6ffcf, #fff3a0); background-size: 220% 100%; transition: background-position 1.4s var(--glide); }
+  .ktp:hover .holo { background-position: 100% 0; }
+  .doc .body { display: flex; gap: 10px; padding: 10px; }
+  .photo { width: 60px; height: 76px; flex: none; border-radius: 3px; background: linear-gradient(160deg, #b9c9cc, #93a7ac); box-shadow: 0 0 0 2px #fff, 0 2px 5px rgba(0,0,0,.4); }
+  .fields { flex: 1; display: grid; gap: 3px; min-width: 0; align-content: start; }
+  .field { display: grid; grid-template-columns: 62px 1fr; align-items: center; min-height: 26px; text-align: left; background: transparent; border: 0; border-bottom: 1px dotted #7d755c; border-radius: 4px; padding: 2px 6px; color: var(--ink); transition: background .25s var(--glide), transform .2s var(--spring); }
+  .field span { font: 700 10px var(--stencil); letter-spacing: .08em; text-transform: uppercase; color: #4d4736; }
+  .field b { overflow-wrap: anywhere; }
+  .field:hover { background: #fff4b8; transform: translateX(2px); }
+  .field:active { transform: translateX(2px) scale(.985); }
+  .field.sel { position: relative; background: var(--amber); border-bottom-color: transparent; box-shadow: 0 0 0 2px #000, 0 0 0 5px var(--amber), 0 0 18px 6px rgba(255,170,0,.65); animation: ring .7s ease-out 2; }
+  @keyframes ring { 50% { box-shadow: 0 0 0 2px #000, 0 0 0 7px var(--amber), 0 0 24px 10px rgba(255,170,0,.8); } }
+
+  .book { border-left: 8px solid var(--amber); }
+  .book h2 { margin: 0; }
+  #bookToggle { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 32px; border: 0; background: none; font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; text-align: left; }
+  #bookToggle span:first-child { flex: 1; }
+  .hint { color: var(--dim); font-size: 11px; }
+  .chevron { width: 9px; height: 9px; margin-right: 3px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform .45s var(--spring); }
+  .book.open .chevron { transform: rotate(225deg); }
+  .pages { display: grid; grid-template-rows: 0fr; visibility: hidden; perspective: 900px; transition: grid-template-rows .45s var(--glide), visibility 0s .45s; }
+  .pages > div { overflow: hidden; min-height: 0; }
+  .leaf { padding-top: 10px; transform-origin: top; transform: rotateX(-75deg); opacity: 0; transition: transform .45s var(--glide), opacity .3s; }
+  .book.open .pages { grid-template-rows: 1fr; visibility: visible; transition: grid-template-rows .45s var(--glide), visibility 0s; }
+  .book.open .leaf { transform: none; opacity: 1; }
+  table { width: 100%; border-collapse: collapse; background: var(--well); box-shadow: var(--sunk); border-radius: 5px; overflow: hidden; }
+  th, td { text-align: left; padding: 2px 10px; }
+  tbody tr:nth-child(odd) { background: rgba(255,255,255,.04); }
+  th { font: 700 11px var(--stencil); letter-spacing: .12em; color: var(--dim); text-transform: uppercase; }
+  .notes { list-style: none; margin-top: 8px; font-size: 12px; color: var(--dim); display: grid; gap: 3px; }
+  .rule { margin-top: 10px; border-radius: 5px; padding: 8px 10px; background: var(--amber); color: #171000; font-weight: 700; }
+
+  /* Marking checklist: a ruled paper note taped to the bay. */
+  .deck { flex: 1; position: relative; display: flex; flex-direction: column; container-type: inline-size; }
+  .checklist { --hand: "Segoe Print", "Bradley Hand", "Comic Sans MS", "Comic Neue", cursive; position: relative; margin-top: 16px; padding: 12px 10px 10px; color: var(--ink); font-family: var(--hand); background: var(--grain), linear-gradient(175deg, #fffbe6, #f6edbd); border-radius: 2px 2px 14px 2px; box-shadow: 0 2px 3px rgba(0,0,0,.45), 0 12px 22px rgba(0,0,0,.45); transform: rotate(-.6deg); }
+  .checklist::before { content: ""; position: absolute; top: -8px; left: 50%; width: 62px; height: 17px; margin-left: -31px; background: rgba(214,205,170,.75); box-shadow: 0 1px 2px rgba(0,0,0,.25); transform: rotate(-3deg); pointer-events: none; }
+  .checklist h2 { margin: 0; color: var(--ink); font-family: var(--hand); letter-spacing: .02em; text-transform: none; }
+  #noteToggle { display: flex; align-items: center; gap: 7px; width: 100%; min-height: 30px; padding: 0 2px; border: 0; background: none; font: 700 15px var(--hand); color: inherit; text-align: left; }
+  #noteToggle span:first-child { flex: 1; white-space: nowrap; }
+  #tally { font-size: 12px; color: #5d5640; }
+  #noteToggle .chevron { margin: 0 3px 3px 0; transform: rotate(45deg); }
+  .checklist:not(.closed) #noteToggle .chevron { margin-bottom: -3px; transform: rotate(225deg); }
+  .note-body { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .4s var(--glide), visibility 0s; }
+  .note-clip { min-height: 0; overflow: hidden; }
+  .checklist.closed .note-body { grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows .4s var(--glide), visibility 0s .4s; }
+  #checks { list-style: none; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 10px; border-top: 2px solid #c4564c; }
+  .check { display: flex; align-items: center; gap: 7px; width: 100%; min-height: 28px; padding: 2px; border: 0; border-bottom: 1px solid rgba(60,110,170,.35); background: none; font: 600 13px/1.2 var(--hand); color: var(--ink); text-align: left; transition: background .3s var(--glide), transform .3s var(--spring); }
+  .check:hover { background: rgba(255,194,26,.22); transform: translateX(2px); }
+  .check i { flex: none; display: grid; place-content: center; width: 15px; height: 15px; border: 1.5px solid #4a4636; border-radius: 3px 2px 4px 2px; font-style: normal; font-weight: 900; font-size: 17px; line-height: 1; }
+  .check.ok i, .check.bad i { animation: pop .4s var(--spring); }
+  .check.ok { color: #0c6b33; }
+  .check.ok i { color: #0c6b33; }
+  .check.bad { color: #b3140b; text-decoration: underline wavy; text-underline-offset: 3px; }
+  .check.bad i { color: #b3140b; }
+  @container (min-width: 500px) {
+    .floor { padding-right: 184px; transition: padding .4s var(--glide); }
+    .deck.note-closed .floor { padding-right: 0; }
+    .checklist { position: absolute; top: 14px; right: 8px; width: 170px; margin: 0; }
+    #checks { grid-template-columns: minmax(0, 1fr); }
+    .check { min-height: 26px; }
+  }
+
+  .floor { flex: 1; display: grid; align-items: center; border-radius: 6px; overflow: hidden; box-shadow: var(--sunk); background: var(--grain), radial-gradient(90% 60% at 50% 35%, #2a333a, #12171b 70%, #0a0d10); }
+  .bay svg { display: block; width: 100%; max-width: 450px; max-height: max(540px, calc(100vh - 330px)); margin: 0 auto; }
+  .bay text { font-family: var(--mono); fill: var(--text); text-anchor: middle; pointer-events: none; }
+  .hot, .plate { cursor: pointer; }
+  .zone .hatch { fill: #080c0f; stroke: var(--cyan); stroke-width: 2; stroke-dasharray: 7 4; transition: fill .3s var(--glide), stroke-width .3s var(--glide); }
+  .zone .lip { fill: url(#recess); pointer-events: none; }
+  .zone.risk .hatch { stroke: var(--amber); }
+  .zone.hot:hover .hatch { fill: #1c2c35; stroke-width: 3.5; stroke-dasharray: none; }
+  .zone.done { cursor: default; }
+  .zone.done .hatch { stroke-dasharray: none; stroke: var(--green); fill: #06301b; }
+  .zone.bad .hatch { stroke: var(--red); fill: #5a0803; }
+  .plate .face { fill: #0a0a0b; stroke: #c9cfd2; stroke-width: 3; }
+  .plate .inner { fill: none; stroke: #f4f6f7; stroke-width: 1.5; }
+  .plate:hover .face, .plate.sel .face { fill: var(--amber); }
+  .plate:hover .inner, .plate.sel .inner { stroke: #000; }
+  .plate:hover .num, .plate.sel .num { fill: #000; }
+  .plate.sel { filter: drop-shadow(0 0 8px var(--amber)); }
+
+  /* X-ray conveyor */
+  .tray-panel { display: flex; flex-direction: column; }
+  .toggle { width: 100%; min-height: 44px; margin-bottom: 10px; border: 0; border-radius: 6px; background: var(--well); box-shadow: inset 0 0 0 2px var(--cyan), 0 3px 0 #000; color: var(--cyan); font-weight: 700; letter-spacing: .12em; transition: transform .3s var(--spring), background .35s var(--glide), color .35s, box-shadow .35s, filter .25s; }
+  .toggle:hover { filter: brightness(1.3); }
+  .toggle:active { transform: translateY(2px); }
+  .toggle[aria-pressed="true"] { background: var(--cyan); color: #000; box-shadow: 0 0 18px rgba(34,230,255,.6); }
+  .tray { position: relative; flex: 1; overflow: hidden; display: flex; flex-direction: column; justify-content: center; min-height: 230px; padding: 22px 18px; border-radius: 6px; box-shadow: var(--sunk);
+    background: repeating-linear-gradient(180deg, #2b3136 0 3px, #15191c 3px 7px, #07090a 7px 16px); }
+  .tray::before { content: ""; position: absolute; inset: 0; pointer-events: none; border-left: 9px solid #59666e; border-right: 9px solid #59666e; box-shadow: inset 0 16px 14px -8px #000, inset 0 -16px 14px -8px #000; }
+  #slots { position: relative; min-height: 168px; grid-auto-rows: minmax(78px, auto); align-content: start; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+  .slot { min-width: 0; min-height: 78px; display: grid; place-content: center; text-align: center; padding: 8px; border-radius: 10px; overflow-wrap: anywhere; background: linear-gradient(160deg, #55636c, #333d44); box-shadow: var(--lift), 0 8px 10px rgba(0,0,0,.6); }
+  .beam { display: none; }
+  .tray.xray .slot { animation: scan-in .5s var(--glide) both; }
+  .tray { transition: box-shadow .4s var(--glide); }
+  .tray.xray { background: repeating-linear-gradient(180deg, #06343a 0 2px, #01161a 2px 16px); box-shadow: inset 0 0 0 2px var(--cyan), 0 0 24px rgba(34,230,255,.3); }
+  .tray.xray .slot { background: rgba(34,230,255,.1); color: #9df6ff; box-shadow: inset 0 0 0 1px var(--cyan), inset 0 0 18px rgba(34,230,255,.3); }
+  .tray.xray .slot.found { color: #d9ffe9; font-weight: 700; background: rgba(45,255,138,.3); box-shadow: inset 0 0 0 3px var(--green), 0 0 22px 4px rgba(45,255,138,.75); text-shadow: 0 0 8px var(--green); }
+  .tray.xray .beam { display: block; position: absolute; left: 0; right: 0; top: -90px; height: 90px; pointer-events: none; mix-blend-mode: screen; background: linear-gradient(180deg, transparent, rgba(34,230,255,.35) 55%, rgba(45,255,138,.85) 92%, #eafff4 96%, transparent); animation: sweep 2.2s linear infinite; }
+  @keyframes sweep { to { top: 100%; } }
+
+  /* Ink stamps */
+  .stamp { position: relative; width: calc(100% - 8px); margin: 0 4px; min-height: 84px; padding: 18px 8px; font: 900 27px var(--stencil); letter-spacing: .14em; border: 4px solid currentColor; border-radius: 12px; box-shadow: 0 8px 0 #000, 0 18px 22px -8px rgba(0,0,0,.8); transition: transform .4s var(--spring), box-shadow .4s var(--spring), filter .25s; }
+  .stamp::before { content: ""; position: absolute; inset: 5px; border: 2px solid currentColor; border-radius: 7px; pointer-events: none; }
+  .stamp::after { content: ""; position: absolute; inset: 0; border-radius: 8px; pointer-events: none; opacity: .5; background: radial-gradient(rgba(0,0,0,.75) 1px, transparent 1.6px) 0 0 / 11px 13px, radial-gradient(rgba(0,0,0,.6) 1px, transparent 1.4px) 5px 4px / 17px 9px; }
+  .approve { transform: rotate(-2deg); color: var(--green); background: radial-gradient(120% 140% at 50% 0%, #0b6a39, #04301a); }
+  .deny { transform: rotate(1.8deg); color: #ff8a82; background: radial-gradient(120% 140% at 50% 0%, #7a1008, #340401); }
+  .stamp:hover { filter: brightness(1.25); }
+  .approve:active { transform: rotate(-2deg) translateY(7px) scale(.97); box-shadow: 0 1px 0 #000; transition-duration: .07s; }
+  .deny:active { transform: rotate(1.8deg) translateY(7px) scale(.97); box-shadow: 0 1px 0 #000; transition-duration: .07s; }
+
+  /* One traveller leaves as the next pulls in */
+  .enter .field, .enter #slots .slot { animation: slide-in .6s var(--glide) both; animation-delay: calc(var(--i, 0) * 55ms + 80ms); }
+  .enter #stnkFields .field { animation-delay: calc(var(--i, 0) * 55ms + 250ms); }
+  .enter #slots .slot { animation-name: belt-in; }
+  .enter .car { animation: drive-in 1s var(--glide) both; }
+  .leaving { pointer-events: none; animation: drive-off .6s cubic-bezier(.5,0,.75,0) forwards; }
+  .zone.fresh text { animation: rise .5s var(--glide) both; }
+  .zone.fresh .hatch { animation: flash .6s var(--glide); }
+  .slot.found.reveal { animation: pop .65s var(--spring) both; }
+  .alerts li.fresh { animation: rise .45s var(--glide) both; }
+  @keyframes slide-in { from { opacity: 0; transform: translateX(-18px); } }
+  @keyframes belt-in { from { opacity: 0; transform: translateY(-46px); } }
+  @keyframes drive-in { from { opacity: 0; transform: translateY(240px); } 30% { opacity: 1; } }
+  @keyframes drive-off { 60% { opacity: 1; } to { opacity: 0; transform: translateY(-420px); } }
+  @keyframes rise { from { opacity: 0; transform: translateY(7px); } }
+  @keyframes flash { from { fill: #e8fbff; } }
+  @keyframes scan-in { from { filter: brightness(2.2); } }
+  @keyframes pop { from { opacity: 0; transform: scale(.6); filter: blur(6px); } }
+
+  /* Comparison verdicts: a drawn link, then a mark that stays on both items */
+  #links { position: absolute; top: 0; left: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; z-index: 5; }
+  .link { --c: var(--green); transition: opacity .6s var(--glide); }
+  .link.bad { --c: var(--red); }
+  .link.none { --c: #c3ccd1; }
+  .link.gone { opacity: 0; }
+  .link .wire, .link .under { fill: none; stroke-linecap: round; stroke-dasharray: 1; animation: draw .5s var(--glide) both; }
+  .link .under { stroke: #000; stroke-width: 9; opacity: .6; }
+  .link .wire { stroke: var(--c); stroke-width: 4; filter: drop-shadow(0 0 5px var(--c)); }
+  .link.none .wire { stroke-width: 3; }
+  .link .dot { fill: var(--c); stroke: #000; stroke-width: 2; }
+  .link .badge circle { fill: #06090b; stroke: var(--c); stroke-width: 3; filter: drop-shadow(0 0 8px var(--c)); }
+  .link .badge path { fill: none; stroke: var(--c); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; animation: draw .35s .42s var(--glide) both; }
+  .link .badge { animation: badge .45s .25s var(--spring) both; }
+  @keyframes draw { from { stroke-dashoffset: 1; } }
+  @keyframes badge { from { transform: scale(0); } }
+  .field.v-ok { background: #b8f5ce; box-shadow: 0 0 0 2px #0a6b36; }
+  .field.v-bad { background: #ffc4be; box-shadow: 0 0 0 2px #a3150c; }
+  .field.v-none { box-shadow: 0 0 0 2px #6b6f72; }
+  .plate.v-ok .face { stroke: var(--green); stroke-width: 5; }
+  .plate.v-bad .face { stroke: var(--red); stroke-width: 5; }
+  .plate.v-none .face { stroke: #c3ccd1; stroke-width: 5; }
+  .readout.v-ok { box-shadow: var(--sunk), 0 0 0 2px var(--green); }
+  .readout.v-bad { box-shadow: var(--sunk), 0 0 0 2px var(--red); }
+  .pill.on { animation: pop .4s var(--spring); }
+  .readout b.bump { display: inline-block; animation: bump .5s var(--spring); }
+  @keyframes bump { 40% { transform: scale(1.35); } }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  .toast { position: fixed; top: 16px; left: 50%; z-index: 6; max-width: calc(100% - 32px); padding: 10px 18px; border-radius: 6px; background: var(--amber); color: #171000; font-weight: 700; box-shadow: 0 8px 24px rgba(0,0,0,.7); pointer-events: none; opacity: 0; transform: translate(-50%, -16px); transition: opacity .35s var(--glide), transform .45s var(--spring); }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* Shift failure */
+  .fail { position: fixed; inset: 0; z-index: 10; display: flex; overflow: auto; padding: 16px; background: rgba(0,0,0,.92); }
+  .fail[hidden] { display: none; }
+  .fail-box { margin: auto; width: 100%; max-width: 440px; text-align: center; padding: 28px 24px; background: #240200; border: 6px double var(--red); border-radius: 12px; box-shadow: 0 0 60px rgba(255,59,48,.6); }
+  .fail-box h1 { color: var(--red); font: 900 38px var(--stencil); letter-spacing: .12em; }
+  .fail-box dl { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 20px 0; }
+  .fail-box dl div { background: var(--well); box-shadow: var(--sunk); border-radius: 6px; padding: 10px; }
+  .fail-box dt { font-size: 11px; letter-spacing: .14em; color: var(--dim); }
+  .fail-box dd { font-size: 32px; font-weight: 900; }
+  #lastRunScore { color: var(--red); text-decoration: line-through; }
+  .restart { width: 100%; padding: 14px; font: 900 20px var(--stencil); letter-spacing: .14em; background: var(--amber); color: #000; border: 0; border-radius: 6px; box-shadow: 0 4px 0 #000; }
+  .restart:hover { filter: brightness(1.15); }
+  .restart:active { transform: translateY(3px); box-shadow: 0 1px 0 #000; }
+
+  /* Car details */
+  .zone .hatch { fill-opacity: .8; }
+  .lamp { filter: drop-shadow(0 0 6px #bff4ff); }
+  .tail { filter: drop-shadow(0 0 7px #ff2a1f); }
+  .glint { opacity: .16; animation: glint 7s ease-in-out infinite; }
+  @keyframes glint { 0%, 55% { transform: translate(0, 0); } 85%, 100% { transform: translate(380px, 480px); } }
+
+  /* Settings, cookie notice and tutorial */
+  .no-hints .hintonly { display: none !important; }
+  .menu { display: grid; grid-template-columns: auto auto; gap: 6px; align-content: center; }
+  .menu button, .cookie button, .tour-nav button { min-height: 30px; padding: 4px 10px; border: 0; border-radius: 5px; background: var(--well); box-shadow: inset 0 0 0 1px #59666e; color: var(--text); font-size: 12px; white-space: nowrap; }
+  .menu button:hover, .tour-nav button:hover { filter: brightness(1.6); }
+  #hintsBtn[aria-pressed="true"], #tourNext, .cookie button { background: var(--amber); color: #000; font-weight: 700; box-shadow: none; }
+  #langBtn span { color: var(--dim); }
+  #langBtn span.on { color: var(--amber); font-weight: 700; }
+  .foot { max-width: 900px; margin: 14px auto 6px; padding: 0 12px; color: var(--dim); font-size: 11px; text-align: center; }
+  .cookie { position: fixed; left: 50%; bottom: 12px; z-index: 8; display: flex; align-items: center; gap: 14px; width: min(720px, calc(100% - 24px)); padding: 12px 14px; transform: translateX(-50%); border-radius: 8px; border: 2px solid var(--amber); background: #14191d; box-shadow: 0 10px 30px rgba(0,0,0,.8); font-size: 12px; }
+  .cookie[hidden] { display: none; }
+  .tour { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: transparent; color: var(--text); }
+  .tour::backdrop { background: transparent; }
+  #spot { position: absolute; border: 2px solid var(--amber); border-radius: 10px; box-shadow: 0 0 0 200vmax rgba(0,0,0,.74), 0 0 22px var(--amber); pointer-events: none; transition: left .4s var(--glide), top .4s var(--glide), width .4s var(--glide), height .4s var(--glide); }
+  .tour-card { position: absolute; width: min(360px, calc(100% - 16px)); max-height: calc(100% - 16px); overflow: auto; padding: 16px; border-radius: 10px; border-top: 6px solid var(--amber); background: #1b2227; box-shadow: 0 18px 40px rgba(0,0,0,.8); }
+  .tour-card p { margin-top: 8px; font-size: 13px; line-height: 1.55; }
+  .tour-cookie { color: var(--dim); }
+  .tour-card .tour-cookie { font-size: 11px; }
+  .tour-cookie[hidden] { display: none; }
+  .tour-lang { display: flex; gap: 6px; margin-bottom: 12px; }
+  .tour-lang button { flex: 1; min-height: 34px; border: 0; border-radius: 5px; background: var(--well); box-shadow: inset 0 0 0 1px #59666e; color: var(--dim); font-size: 12px; }
+  .tour-lang button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--amber); color: var(--amber); font-weight: 700; }
+  .tour-nav { display: flex; align-items: center; gap: 6px; margin-top: 14px; }
+  #tourCount { flex: 1; color: var(--dim); font-size: 12px; }
+  .stamps { display: flex; flex-direction: column; gap: 18px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    .tray.xray .beam { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="hud">
+  <div class="panel stat"><small data-i18n="CURRENT DATE">CURRENT DATE</small><div class="readout"><b id="date">—</b></div></div>
+  <div class="panel stat"><small data-i18n="SCORE">SCORE</small><div class="readout"><b id="score">0</b></div></div>
+  <div class="panel stat"><small><span data-i18n="STRIKES">STRIKES</span> <span id="strikes">0/3</span></small><div class="readout"><div class="pips" id="pips"></div></div></div>
+  <div class="panel stat"><small><span data-i18n="SELECTED CLUE">SELECTED CLUE</span> <span class="hintonly" data-i18n="(pick two to compare)">(pick two to compare)</span></small><div class="readout" id="clues"></div></div>
+  <div class="panel menu">
+    <button type="button" id="tutorialBtn" data-i18n="Tutorial">Tutorial</button>
+    <button type="button" id="hintsBtn" aria-pressed="false">Hints: Off</button>
+    <button type="button" id="langBtn" aria-label="Language / Bahasa">EN · ID</button>
+    <button type="button" id="wipeBtn" data-i18n="Delete save">Delete save</button>
+  </div>
+</header>
+<section class="alerts" id="alerts" role="log" aria-live="polite">No violations logged.</section>
+
+<section class="panel shop" aria-labelledby="shopTitle">
+  <h2 id="shopTitle" data-i18n="Requisition / Upgrades">Requisition / Upgrades</h2>
+  <div id="upgrades"></div>
+</section>
+
+<main>
+  <div class="col">
+    <div id="documents" class="col">
+      <article class="doc ktp">
+        <header><span data-i18n="KTP · ID CARD">KTP · ID CARD</span><span>RI</span><i class="holo" aria-hidden="true"></i></header>
+        <div class="body">
+          <svg class="photo" viewBox="0 0 60 76" aria-hidden="true"><circle cx="30" cy="28" r="14" fill="#4f5a5d"/><path d="M6 76c0-21 11-30 24-30s24 9 24 30z" fill="#4f5a5d"/></svg>
+          <div class="fields" id="ktpFields"></div>
+        </div>
+      </article>
+      <article class="doc sim">
+        <header><span data-i18n="SIM · DRIVER LICENSE">SIM · DRIVER LICENSE</span><span>RI</span></header>
+        <div class="body"><div class="fields" id="simFields"></div></div>
+      </article>
+      <article class="doc stnk">
+        <header><span data-i18n="STNK · REGISTRATION">STNK · REGISTRATION</span><span id="stnkType"></span></header>
+        <div class="body"><div class="fields" id="stnkFields"></div></div>
+      </article>
+    </div>
+    <section class="panel book" id="book">
+      <h2><button type="button" id="bookToggle" aria-expanded="false" aria-controls="bookPages">
+        <span data-i18n="Region &amp; Rule Reference">Region &amp; Rule Reference</span><span class="hint" id="bookHint">OPEN</span><i class="chevron" aria-hidden="true"></i></button></h2>
+      <div class="pages" id="bookPages">
+        <div><div class="leaf">
+          <table>
+            <thead><tr><th data-i18n="City">City</th><th data-i18n="ID code">ID code</th><th data-i18n="Plate">Plate</th></tr></thead>
+            <tbody id="regions"></tbody>
+          </table>
+          <div class="rule hintonly" data-i18n="ID-XXDDMMYY: DD +40 for Female">ID-XXDDMMYY: DD +40 for Female</div>
+          <div class="rule hintonly" data-i18n="VIN: CITY · TYPE · DDMMYYYY · PLATE">VIN: CITY · TYPE · DDMMYYYY · PLATE</div>
+          <ul class="notes">
+            <li class="hintonly" data-i18n="CITY: ID code of the STNK city">CITY: ID code of the STNK city</li>
+            <li id="vinTypes"></li>
+            <li class="hintonly" data-i18n="SIM: ID city code + YYMMDD of the ID number, then a serial">SIM: ID city code + YYMMDD of the ID number, then a serial</li>
+            <li id="simClasses"></li>
+            <li data-i18n="DENY pays only with a logged violation">DENY pays only with a logged violation</li>
+            <li class="hintonly" data-i18n="DDMMYYYY: same DDMMYY as the ID number (female +40 kept), year 19YY">DDMMYYYY: same DDMMYY as the ID number (female +40 kept), year 19YY</li>
+          </ul>
+        </div></div>
+      </div>
+    </section>
+  </div>
+
+  <section class="panel bay">
+    <h2 data-i18n="Center Bay · Vehicle Inspection">Center Bay · Vehicle Inspection</h2>
+    <div class="deck">
+      <div class="floor" id="vehicle"></div>
+      <section class="checklist">
+        <h2><button type="button" id="noteToggle" aria-expanded="true" aria-controls="noteBody">
+          <span data-i18n="Checklist">Checklist</span><span id="tally"></span><i class="chevron" aria-hidden="true"></i></button></h2>
+        <div class="note-body" id="noteBody"><div class="note-clip"><ul id="checks"></ul></div></div>
+      </section>
+    </div>
+  </section>
+
+  <div class="col">
+    <section class="panel tray-panel grow">
+      <h2 data-i18n="X-Ray Tray">X-Ray Tray</h2>
+      <button type="button" class="toggle" id="xray" aria-pressed="false">X-RAY SCANNER: OFF</button>
+      <div class="tray" id="tray"><div id="slots"></div><i class="beam" aria-hidden="true"></i></div>
+    </section>
+    <div class="stamps">
+      <button type="button" class="stamp approve" id="approve" data-i18n="APPROVE">APPROVE</button>
+      <button type="button" class="stamp deny" id="deny" data-i18n="DENY / DETAIN">DENY / DETAIN</button>
+    </div>
+  </div>
+</main>
+
+<footer class="foot" data-i18n="Your progress is saved automatically in a cookie in this browser only. It is not synced to other devices or accounts, and clearing cookies deletes it. The browser sends it back to this game's own server, which does not store it.">Your progress is saved automatically in a cookie in this browser only. It is not synced to other devices or accounts, and clearing cookies deletes it. The browser sends it back to this game's own server, which does not store it.</footer>
+
+<div class="cookie" id="cookie" role="region" aria-label="Cookie" hidden>
+  <p data-i18n="Your progress is saved automatically in a cookie in this browser only. It is not synced to other devices or accounts, and clearing cookies deletes it. The browser sends it back to this game's own server, which does not store it.">Your progress is saved automatically in a cookie in this browser only. It is not synced to other devices or accounts, and clearing cookies deletes it. The browser sends it back to this game's own server, which does not store it.</p>
+  <button type="button" id="cookieOk" data-i18n="OK">OK</button>
+</div>
+
+<dialog class="tour" id="tutorial" aria-labelledby="tourTitle" aria-describedby="tourText">
+  <div id="spot" aria-hidden="true"></div>
+  <div class="tour-card" id="tourCard">
+    <div class="tour-lang" role="group" aria-label="Language / Bahasa">
+      <button type="button" data-lang="en">English</button><button type="button" data-lang="id">Bahasa Indonesia</button>
+    </div>
+    <h2 id="tourTitle"></h2>
+    <p id="tourText"></p>
+    <p class="tour-cookie" id="tourCookie" data-i18n="Your progress is saved automatically in a cookie in this browser only. It is not synced to other devices or accounts, and clearing cookies deletes it. The browser sends it back to this game's own server, which does not store it.">Your progress is saved automatically in a cookie in this browser only. It is not synced to other devices or accounts, and clearing cookies deletes it. The browser sends it back to this game's own server, which does not store it.</p>
+    <div class="tour-nav">
+      <span id="tourCount"></span>
+      <button type="button" id="tourSkip" data-i18n="Skip">Skip</button>
+      <button type="button" id="tourBack" data-i18n="Back">Back</button>
+      <button type="button" id="tourNext">Next</button>
+    </div>
+  </div>
+</dialog>
+
+<svg id="links" aria-hidden="true"></svg>
+<p class="sr-only" id="verdict" role="status"></p>
+<p class="toast" id="notice" role="status"></p>
+
+<div class="fail" id="fail" role="alertdialog" aria-modal="true" aria-labelledby="failTitle" aria-describedby="failText" hidden>
+  <div class="fail-box">
+    <h1 id="failTitle" data-i18n="SHIFT FAILED">SHIFT FAILED</h1>
+    <p id="failText" data-i18n="Strike limit reached. Your shift score is forfeited.">Strike limit reached. Your shift score is forfeited.</p>
+    <dl>
+      <div><dt data-i18n="FORFEITED">FORFEITED</dt><dd id="lastRunScore">0</dd></div>
+      <div><dt data-i18n="SCORE">SCORE</dt><dd id="finalScore">0</dd></div>
+    </dl>
+    <button type="button" class="restart" id="restart" data-i18n="RESTART SHIFT">RESTART SHIFT</button>
+  </div>
+</div>
+
+<script src="names.js"></script>
+<script src="VIN.js"></script>
+<script src="game.js"></script>
+<script>
+  const $ = id => document.getElementById(id);
+  const esc = v => String(v).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+  let xrayOn = false;
+  let shownEncounter = null;
+  let openedZones = new Set();
+  let loggedLines = new Set();
+  let marks = {};
+  let linkTimers = [];
+  let marked = {};          // checklist marks
+  const settings = { lang: "en", hints: false, tutorialSeen: false, noticeSeen: false, noteClosed: false };
+  const calm = matchMedia("(prefers-reduced-motion: reduce)");
+
+  const isSelected = (type, label) => state.selectedClues.some(c => c.type === type && c.label === label);
+  const clueAttrs = (type, value, label) =>
+    `data-type="${type}" data-value="${esc(value)}" data-label="${esc(label)}" data-key="${esc(label)}"`;
+
+  // Indonesian text, keyed by the English. The game logic stays in English; only the screen is translated.
+  const ID = {
+    "CURRENT DATE": "TANGGAL HARI INI", "SCORE": "SKOR", "STRIKES": "PELANGGARAN", "SELECTED CLUE": "PETUNJUK DIPILIH",
+    "(pick two to compare)": "(pilih dua untuk dibandingkan)", "none": "kosong", "No violations logged.": "Belum ada temuan.",
+    "Tutorial": "Tutorial", "Hints: On": "Petunjuk: Aktif", "Hints: Off": "Petunjuk: Mati", "Delete save": "Hapus simpanan",
+    "Requisition / Upgrades": "Pengadaan / Peningkatan", "Borescope Camera": "Kamera Borescope", "ID Code Scanner": "Pemindai Kode KTP",
+    "Plate Reader Gate": "Gerbang Pembaca Plat", "VIN Reader": "Pembaca VIN", "Supervisor Waiver (+1 Max Strike)": "Dispensasi Atasan (+1 Batas)",
+    "INSTALLED": "TERPASANG", "pts": "poin",
+    "KTP · ID CARD": "KTP · KARTU PENDUDUK", "SIM · DRIVER LICENSE": "SIM · IZIN MENGEMUDI", "STNK · REGISTRATION": "STNK · KENDARAAN",
+    "Name": "Nama", "Gender": "Kelamin", "ID No.": "NIK", "Origin": "Asal", "Expiry": "Berlaku", "Class": "Golongan", "SIM No.": "No. SIM",
+    "Owner": "Pemilik", "Plate": "Plat", "City": "Kota", "Type": "Jenis", "VIN": "VIN", "Male": "Laki-laki", "Female": "Perempuan",
+    "KTP Name": "Nama KTP", "KTP Gender": "Kelamin KTP", "KTP ID Number": "NIK KTP", "KTP Origin City": "Kota Asal KTP", "KTP Expiry": "Masa Berlaku KTP",
+    "SIM Name": "Nama SIM", "SIM Class": "Golongan SIM", "SIM Number": "Nomor SIM", "SIM Expiry": "Masa Berlaku SIM",
+    "STNK Owner": "Pemilik STNK", "STNK Plate": "Plat STNK", "STNK City": "Kota STNK", "STNK Type": "Jenis STNK", "STNK VIN": "VIN STNK",
+    "Physical Plate": "Plat Fisik", "current date": "tanggal hari ini",
+    "Region & Rule Reference": "Buku Wilayah & Aturan", "OPEN": "BUKA", "CLOSE": "TUTUP", "ID code": "Kode KTP",
+    "ID-XXDDMMYY: DD +40 for Female": "ID-XXHHBBTT: HH +40 untuk Perempuan", "VIN: CITY · TYPE · DDMMYYYY · PLATE": "VIN: KOTA · JENIS · HHBBTTTT · PLAT",
+    "CITY: ID code of the STNK city": "KOTA: kode KTP dari kota STNK",
+    "SIM: ID city code + YYMMDD of the ID number, then a serial": "SIM: kode kota NIK + TTBBHH dari NIK, lalu nomor urut",
+    "DENY pays only with a logged violation": "TOLAK hanya berpoin jika ada temuan",
+    "DDMMYYYY: same DDMMYY as the ID number (female +40 kept), year 19YY": "HHBBTTTT: sama dengan HHBBTT di NIK (+40 perempuan tetap), tahun 19TT",
+    "TYPE": "JENIS", "SIM class": "Golongan SIM",
+    "Center Bay · Vehicle Inspection": "Jalur Tengah · Pemeriksaan Kendaraan",
+    "ENGINE": "MESIN", "DOOR PANEL": "PANEL PINTU", "FUEL TANK": "TANGKI BBM", "TRUNK": "BAGASI",
+    "SEARCH": "GELEDAH", "BORESCOPE SAFE": "AMAN BORESCOPE", "-15 PTS RISK": "RISIKO -15",
+    "engine": "mesin", "doorPanel": "panel pintu", "fuelTank": "tangki BBM", "trunk": "bagasi",
+    "Stock Engine": "Mesin Standar", "Factory Foam": "Busa Pabrik", "Clean Fuel": "BBM Bersih",
+    "Clothing": "Pakaian", "Toothbrush": "Sikat Gigi", "Laptop": "Laptop", "Snacks": "Camilan", "Spare Tire": "Ban Serep", "Jumper Cables": "Kabel Jumper",
+    "Undeclared Currency": "Uang Tak Dilaporkan", "Fake Passports": "Paspor Palsu", "Illegal Electronics": "Elektronik Ilegal", "Narcotics": "Narkoba",
+    "X-Ray Tray": "Baki X-Ray", "X-RAY SCANNER: ON": "PEMINDAI X-RAY: NYALA", "X-RAY SCANNER: OFF": "PEMINDAI X-RAY: MATI", "⚠ HIDDEN": "⚠ TERSEMBUNYI",
+    "APPROVE": "LOLOSKAN", "DENY / DETAIN": "TOLAK / TAHAN",
+    "Checklist": "Daftar Periksa", "ID expiry": "Masa berlaku KTP", "Owner name": "Nama pemilik", "ID city code": "Kode kota NIK", "ID gender": "Kelamin di NIK",
+    "SIM name": "Nama SIM", "SIM number": "Nomor SIM", "SIM class": "Golongan SIM", "SIM expiry": "Masa berlaku SIM", "Plate region": "Wilayah plat",
+    "Car plate": "Plat mobil", "VIN plate": "Plat di VIN", "VIN city": "Kota di VIN", "VIN type": "Jenis di VIN", "VIN birth": "Lahir di VIN",
+    "Luggage X-ray": "X-ray bagasi", "Car search": "Geledah mobil", "passed": "lolos", "failed": "gagal", "not marked": "belum ditandai",
+    "Match": "Cocok", "Mismatch": "Tidak cocok", "No rule compares these": "Tidak ada aturan untuk pasangan ini",
+    "Detained without evidence: no points": "Ditahan tanpa bukti: tidak dapat poin",
+    "SHIFT FAILED": "SHIFT GAGAL", "Strike limit reached. Your shift score is forfeited.": "Batas pelanggaran tercapai. Skor shift hangus.",
+    "FORFEITED": "HANGUS", "RESTART SHIFT": "MULAI ULANG SHIFT",
+    "Your progress is saved automatically in a cookie in this browser only. It is not synced to other devices or accounts, and clearing cookies deletes it. The browser sends it back to this game's own server, which does not store it.":
+      "Progres tersimpan otomatis dalam cookie di browser ini saja. Tidak disinkronkan ke perangkat atau akun lain, dan hilang jika cookie dihapus. Browser mengirimnya kembali ke server game ini, yang tidak menyimpannya.",
+    "OK": "OK", "Delete your saved progress and start over?": "Hapus progres tersimpan dan mulai dari awal?",
+    "Back": "Kembali", "Next": "Lanjut", "Skip": "Lewati", "Start shift": "Mulai shift"
+  };
+  const t = text => settings.lang === "id" && ID[text] || text;
+
+  // Violation lines are written by game.js and VIN.js, so they are translated as they are shown.
+  const LINES = [
+    [/^Expired Document: (.+) \((.+) < (.+)\)$/, m => `Dokumen Kedaluwarsa: ${t(m[1])} (${m[2]} < ${m[3]})`],
+    [/^Discrepancy: (.+?) \((.*?)\) ≠ (.+?) \((.*)\)$/, m => `Data Tidak Cocok: ${t(m[1])} (${t(m[2])}) ≠ ${t(m[3])} (${t(m[4])})`],
+    [/^Forged ID: (.+) requires code (.+), found (.+)$/, m => `KTP Palsu: ${m[1]} berkode ${m[2]}, tertulis ${m[3]}`],
+    [/^ID Gender Mismatch: (\w+) cannot have day code (\d+)$/, m => `Kelamin KTP Tidak Cocok: ${t(m[1])} tidak mungkin berkode hari ${m[2]}`],
+    [/^Plate\/Region Conflict: (.+) uses '(.*)', found '(.*)'$/, m => `Plat Salah Wilayah: ${m[1]} memakai '${m[2]}', tertulis '${m[3]}'`],
+    [/^Forged VIN: (.+) requires code (.+), found (.+)$/, m => `VIN Palsu: ${m[1]} berkode ${m[2]}, tertulis ${m[3]}`],
+    [/^VIN Chassis Conflict: (.+) requires (.+), found (.+)$/, m => `Jenis Rangka VIN Salah: ${m[1]} berkode ${m[2]}, tertulis ${m[3]}`],
+    [/^VIN Birth Mismatch: KTP \((.+)\) ≠ VIN \((.+)\)$/, m => `Tanggal Lahir VIN Beda: KTP (${m[1]}) ≠ VIN (${m[2]})`],
+    [/^VIN Plate Mismatch: (.+) ≠ (.+)$/, m => `Plat VIN Beda: ${m[1]} ≠ ${m[2]}`],
+    [/^SIM Number Conflict: ID number requires (.+), SIM has (.+)$/, m => `Nomor SIM Salah: sesuai NIK ${m[1]}, di SIM ${m[2]}`],
+    [/^SIM Class Conflict: (.+) requires class (.+), SIM is (.+)$/, m => `Golongan SIM Salah: ${m[1]} perlu SIM ${m[2]}, pemegang SIM ${m[3]}`],
+    [/^Contraband in (\w+): (.+)$/, m => `Barang Terlarang di ${t(m[1])}: ${t(m[2])}`],
+    [/^X-Ray: concealed (.+)$/, m => `X-Ray: ${t(m[1])} disembunyikan`]
+  ];
+  const PREFIX = { "[SCANNER] ": "[PEMINDAI] ", "[GATE] ": "[GERBANG] ", "[VIN] ": "[VIN] " };
+
+  // With hints off a line names the problem but not the right answer.
+  function violationText(message) {
+    const prefix = message.match(/^\[\w+\] /)?.[0] || "";
+    let text = message.slice(prefix.length);
+    if (settings.lang === "id") {
+      for (const [pattern, write] of LINES) {
+        const m = text.match(pattern);
+        if (m) { text = write(m); break; }
+      }
+    }
+    if (!settings.hints) {
+      text = message.slice(prefix.length).startsWith("Discrepancy") ? text.replace(/ \([^)]*\)/g, "") : text.split(":")[0];
+    }
+    return (settings.lang === "id" ? PREFIX[prefix] || prefix : prefix) + text;
+  }
+
+  // Tutorial steps: the element to light up, then a title and text in each language.
+  const TOUR = [
+    [null,
+      ["Welcome, officer", "Each traveller brings an ID card, a driver license, a vehicle registration, luggage and a car. Some are smugglers. Let the clean ones through and detain the rest."],
+      ["Selamat datang, petugas", "Setiap pelintas membawa KTP, SIM, STNK, barang bawaan, dan mobil. Sebagian adalah penyelundup. Loloskan yang bersih dan tahan sisanya."]],
+    ["#documents",
+      ["Compare the papers", "Tap one item, then another, to compare them. A green line means they agree, red means they do not, grey means no rule links them. Tapping an expiry date checks it against today."],
+      ["Bandingkan dokumen", "Ketuk satu data, lalu data lain, untuk membandingkannya. Garis hijau berarti cocok, merah berarti tidak, abu-abu berarti tidak ada aturannya. Ketuk masa berlaku untuk mengecek dengan tanggal hari ini."]],
+    ["#book",
+      ["Read the numbers", "ID number: city code, then birth date as DDMMYY, women +40 on the day. SIM number: city code, then the same date reversed as YYMMDD. VIN: city code, car type, DDMMYYYY, plate. The rule book has the city codes."],
+      ["Baca nomornya", "NIK: kode kota, lalu tanggal lahir HHBBTT, perempuan hari +40. Nomor SIM: kode kota, lalu tanggal yang sama dibalik jadi TTBBHH. VIN: kode kota, jenis mobil, HHBBTTTT, plat. Kode kota ada di buku aturan."]],
+    ["#vehicle",
+      ["Search the car", "Tap a hatch to open it. Cyan hatches are free. Amber hatches cost 15 points if nothing is there. The plate on the car can be compared too."],
+      ["Geledah mobil", "Ketuk panel untuk membukanya. Panel biru gratis. Panel kuning mengurangi 15 poin jika kosong. Plat di mobil juga bisa dibandingkan."]],
+    [".tray-panel",
+      ["Scan the luggage", "Switch on the X-ray to see anything hidden in the bags."],
+      ["Pindai bawaan", "Nyalakan X-ray untuk melihat barang yang disembunyikan di tas."]],
+    [".checklist",
+      ["Keep your own notes", "Tap a line to cycle pass, fail and blank. It is only your note and it is not evidence. Tap the title to fold it away."],
+      ["Catat sendiri", "Ketuk baris untuk berganti lolos, gagal, dan kosong. Ini hanya catatanmu, bukan bukti. Ketuk judulnya untuk melipat."]],
+    [".stamps",
+      ["Stamp your decision", "A right call earns 25 points, but a detention pays only if you logged a violation. A wrong call costs 20 and a strike. Three strikes end the shift."],
+      ["Beri cap keputusan", "Keputusan benar mendapat 25 poin, tetapi penahanan hanya berpoin jika ada temuan. Keputusan salah mengurangi 20 poin dan menambah pelanggaran. Tiga pelanggaran mengakhiri shift."]],
+    [".hud",
+      ["Your settings", "Spend points on upgrades below. Up here you can replay this tutorial, turn hints on, switch language or delete your save."],
+      ["Pengaturan", "Belanjakan poin untuk peningkatan di bawah. Di sini kamu bisa mengulang tutorial, menyalakan petunjuk, ganti bahasa, atau menghapus simpanan."]]
+  ];
+
+  const shown = (type, value) => type === "gender" ? t(value) : value;
+
+  function field(caption, type, value, label, i) {
+    return `<button type="button" class="field${isSelected(type, label) ? " sel" : ""}${marks[label] ? ` v-${marks[label]}` : ""}" ${clueAttrs(type, value, label)} style="--i:${i}">
+      <span>${esc(t(caption))}</span><b>${esc(shown(type, value))}</b></button>`;
+  }
+
+  function renderHud() {
+    $("date").textContent = CURRENT_DATE;
+    const scored = $("score").textContent !== String(state.score);
+    $("score").textContent = state.score;
+    if (scored) {
+      $("score").classList.remove("bump");
+      void $("score").offsetWidth;
+      $("score").classList.add("bump");
+    }
+    $("strikes").textContent = `${state.strikes}/${state.maxStrikes}`;
+    $("pips").innerHTML = Array.from({ length: state.maxStrikes },
+      (_, i) => `<i class="pip${i < state.strikes ? " on" : ""}"></i>`).join("");
+    $("clues").innerHTML = state.selectedClues.length
+      ? state.selectedClues.map(c => `<span class="pill on">${esc(t(c.label))}: ${esc(shown(c.type, c.value))}</span>`).join("")
+      : `<span class="pill">${t("none")}</span>`;
+    const found = state.discoveredViolations;
+    $("alerts").classList.toggle("hot", found.length > 0);
+    $("alerts").innerHTML = found.length
+      ? `<ul>${found.map(m => `<li${loggedLines.has(m) ? "" : ' class="fresh"'}>${esc(violationText(m))}</li>`).join("")}</ul>`
+      : t("No violations logged.");
+    loggedLines = new Set(found);
+  }
+
+  const LOCK = '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 5V3.5a2.5 2.5 0 015 0V5" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="2" y="5" width="8" height="6" rx="1" fill="currentColor"/></svg>';
+
+  // Buttons are created once and updated in place, so the glint runs only when one becomes affordable.
+  function renderUpgrades() {
+    const box = $("upgrades");
+    if (!box.children.length) {
+      box.innerHTML = Object.entries(UPGRADES).map(([key, item]) =>
+        `<button type="button" class="buy" data-upgrade="${key}" data-key="up-${key}">
+          <span class="switch" aria-hidden="true">${LOCK}</span><span class="name"></span> <b></b></button>`).join("");
+    }
+    box.closest(".shop").classList.toggle("off", state.gameOver);
+    for (const button of box.children) {
+      const key = button.dataset.upgrade;
+      const installed = Boolean(!UPGRADES[key].repeatable && state.upgrades[key]);
+      const cost = getUpgradeCost(key);
+      button.disabled = state.gameOver || installed || state.score < cost;
+      button.classList.toggle("installed", installed);
+      button.classList.toggle("ready", !button.disabled);
+      button.querySelector(".name").textContent = t(UPGRADES[key].label);
+      button.querySelector("b").textContent = installed ? t("INSTALLED") : `${cost} ${t("pts")}`;
+    }
+  }
+
+  function renderDocuments({ ktp, stnk, sim }) {
+    $("ktpFields").innerHTML =
+      field("Name", "name", ktp.name, "KTP Name", 0) +
+      field("Gender", "gender", ktp.gender, "KTP Gender", 1) +
+      field("ID No.", "pass_id", ktp.passId, "KTP ID Number", 2) +
+      field("Origin", "ktp_city", ktp.origin, "KTP Origin City", 3) +
+      field("Expiry", "expiry", ktp.expiry, "KTP Expiry", 4);
+    $("simFields").innerHTML =
+      field("Name", "name", sim.name, "SIM Name", 0) +
+      field("Class", "sim_class", sim.vehicleClass, "SIM Class", 1) +
+      field("SIM No.", "sim_no", sim.number, "SIM Number", 2) +
+      field("Expiry", "expiry", sim.expiry, "SIM Expiry", 3);
+    $("stnkType").textContent = stnk.vehicleType;
+    $("stnkFields").innerHTML =
+      field("Owner", "name", stnk.owner, "STNK Owner", 0) +
+      field("Plate", "plate", stnk.plate, "STNK Plate", 1) +
+      field("City", "stnk_city", stnk.registeredCity, "STNK City", 2) +
+      field("Type", "vehicle_type", stnk.vehicleType, "STNK Type", 3) +
+      field("VIN", "vin", stnk.vin, "STNK VIN", 4);
+  }
+
+  // Top-down body shapes (front of car is up). `rear` is the y of the back bumper, `nose` and `tail`
+  // the corner rounding, `glass` the rear window, `trunk` the y and height of the cargo hatch.
+  const CHASSIS = {
+    Sedan:     { paint: "#3d5878", left: 60, rear: 494, nose: 62, tail: 48, glass: [380, 402], trunk: [406, 76] },
+    Hatchback: { paint: "#8a3f35", left: 62, rear: 468, nose: 66, tail: 26, glass: [448, 463], trunk: [380, 64] },
+    SUV:       { paint: "#43604e", left: 54, rear: 496, nose: 40, tail: 24, glass: [470, 488], trunk: [386, 80] },
+    Pickup:    { paint: "#66696f", left: 56, rear: 504, nose: 40, tail: 10, glass: [382, 394], trunk: [402, 94] }
+  };
+
+  function zoneBox(key, type) {
+    const [ty, th] = CHASSIS[type].trunk;
+    return {
+      engine:    { title: "ENGINE",     x: 105, y: 94,  w: 150, h: 82 },
+      doorPanel: { title: "DOOR PANEL", x: 67,  y: 236, w: 110, h: 98 },
+      fuelTank:  { title: "FUEL TANK",  x: 183, y: 298, w: 110, h: 76 },
+      trunk:     { title: "TRUNK",      x: 105, y: ty,  w: 150, h: th }
+    }[key];
+  }
+
+  function zoneSvg(key, zone, type) {
+    const pos = zoneBox(key, type);
+    const cx = pos.x + pos.w / 2, cy = pos.y + pos.h / 2;
+    const scoped = zone.destructive && state.upgrades.borescope;
+    const cls = ["zone", zone.destructive && !scoped && "risk", zone.searched && "done", zone.searched && zone.illegal && "bad", zone.searched && !openedZones.has(key) && "fresh"].filter(Boolean).join(" ");
+    const status = t(zone.searched ? zone.item : zone.destructive ? (scoped ? "BORESCOPE SAFE" : "-15 PTS RISK") : "SEARCH");
+    // Long item names wrap onto one line per word so they stay inside the hotspot.
+    const lines = zone.searched ? status.split(" ") : settings.hints || scoped ? [status] : [];
+    const fill = zone.searched ? (zone.illegal ? "#ff9a93" : "#2dff8a") : scoped ? "#2dff8a" : zone.destructive ? "#ffc21a" : "#22e6ff";
+    return `<g class="${cls}${zone.searched ? "" : " hot"}" data-zone="${key}" data-key="zone-${key}" role="button" tabindex="0"
+        aria-label="${esc(`${t(pos.title)}: ${status}`)}">
+      <rect x="${pos.x - 4}" y="${pos.y - 4}" width="${pos.w + 8}" height="${pos.h + 8}" rx="11" fill="rgba(0,0,0,.45)" stroke="rgba(255,255,255,.18)"/>
+      <rect class="hatch" x="${pos.x}" y="${pos.y}" width="${pos.w}" height="${pos.h}" rx="8"/>
+      <rect class="lip" x="${pos.x + 2}" y="${pos.y + 2}" width="${pos.w - 4}" height="18" rx="6"/>
+      <text x="${cx}" y="${lines.length ? cy - 8 : cy + 5}" font-size="14" font-weight="700">${t(pos.title)}</text>
+      ${lines.map((l, i) => `<text x="${cx}" y="${cy + 11 + i * 14}" font-size="11.5" font-weight="700" style="fill:${fill}">${esc(l)}</text>`).join("")}
+    </g>`;
+  }
+
+  const PAINTS = ["#2f5688", "#9b2f27", "#2f6b52", "#6d7178", "#b8721d", "#4c3a72", "#1f6f7a", "#23272d", "#c9ccd1"];
+
+
+  function chassisSvg(type, paint) {
+    const c = CHASSIS[type];
+    const L = c.left, R = 360 - c.left, rear = c.rear, n = c.nose, t = c.tail;
+    const body = `M${L + n} 70 Q180 56 ${R - n} 70 Q${R} 76 ${R} ${94 + n} L${R} ${rear - t - 8} Q${R} ${rear} ${R - t - 6} ${rear}
+      Q180 ${rear + 8} ${L + t + 6} ${rear} Q${L} ${rear} ${L} ${rear - t - 8} L${L} ${94 + n} Q${L} 76 ${L + n} 70Z`;
+    // Both sides of the car are drawn from one description.
+    const both = draw => draw(L, 1) + draw(R, -1);
+    const wheels = [118, rear - 112].map(y => both((x, d) => {
+      const tx = d > 0 ? x - 12 : x - 14;
+      return `<rect x="${tx}" y="${y}" width="26" height="70" rx="10" fill="#08090a" stroke="#3a4248" stroke-width="2"/>
+        <path d="${Array.from({ length: 6 }, (_, i) => `M${tx + 2} ${y + 10 + i * 10}h22`).join("")}" stroke="#262b2f" stroke-width="3"/>
+        <rect x="${d > 0 ? tx - 2 : tx + 23}" y="${y + 16}" width="5" height="38" rx="2.5" fill="url(#chrome)"/>`;
+    })).join("");
+    const [g1, g2] = c.glass;
+    const windscreen = `M${L + 24} 190 Q180 174 ${R - 24} 190 L${R - 36} 228 Q180 219 ${L + 36} 228Z`;
+    const backlight = `M${L + 36} ${g1} Q180 ${g1 + 6} ${R - 36} ${g1} L${R - 24} ${g2} Q180 ${g2 + 7} ${L + 24} ${g2}Z`;
+    const glass = [windscreen, backlight].map(d =>
+      `<path d="${d}" fill="#05080a" stroke="#05080a" stroke-width="7" stroke-linejoin="round"/><path d="${d}" fill="url(#glass)" stroke="url(#chrome)" stroke-width="1.6"/>`).join("");
+    const sideGlass = both((x, d) => `<path d="M${x + 7 * d} 226 L${x + 20 * d} 236 L${x + 20 * d} ${g1 - 6} L${x + 7 * d} ${g1 + 4}Z" fill="url(#glass)" stroke="url(#chrome)" stroke-width="1.4"/>
+      <path d="M${x + 7 * d} ${(226 + g1) / 2} h${13 * d}" stroke="#05080a" stroke-width="4"/>`);
+    const doors = both((x, d) => `<path d="M${x + 1 * d} 244 h${22 * d} M${x + 1 * d} ${g1 - 30} h${22 * d}" stroke="rgba(0,0,0,.45)" stroke-width="1.6"/>
+      <rect x="${x + (d > 0 ? 2 : -7)}" y="${(226 + g1) / 2 + 8}" width="5" height="18" rx="2.5" fill="url(#chrome)"/>`);
+    const mirrors = both((x, d) => `<path d="M${x + 4 * d} 204 L${x - 24 * d} 210 Q${x - 30 * d} 222 ${x - 20 * d} 228 L${x + 4 * d} 222Z" fill="${paint}" stroke="#0a0c0e" stroke-width="2"/>
+      <path d="M${x - 22 * d} 214 L${x} 209" stroke="rgba(255,255,255,.55)" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M${x - 23 * d} 225 L${x - 4 * d} 221" stroke="#ffb020" stroke-width="3" stroke-linecap="round"/>`);
+    const arches = [118, rear - 112].map(y => both((x, d) =>
+      `<path d="M${x + 2 * d} ${y - 8} q${24 * d} 43 0 86" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="6"/>
+       <path d="M${x + 1 * d} ${y - 6} q${21 * d} 41 0 82" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="2"/>`)).join("");
+    const hood = both((x, d) => `<path d="M${x + 42 * d} 90 Q${x + 28 * d} 140 ${x + 30 * d} 182" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="2.5"/>
+      <path d="M${x + 46 * d} 90 Q${x + 32 * d} 140 ${x + 34 * d} 182" fill="none" stroke="rgba(0,0,0,.3)" stroke-width="2"/>`);
+    const grille = `<rect x="148" y="68" width="64" height="12" rx="6" fill="#0b0e10" stroke="url(#chrome)" stroke-width="2"/>
+      <path d="${Array.from({ length: 7 }, (_, i) => `M${156 + i * 8} 70v8`).join("")}" stroke="#8b979f" stroke-width="2"/>
+      <circle cx="180" cy="74" r="4.5" fill="url(#chrome)" stroke="#0b0e10" stroke-width="1.5"/>`;
+    const wipers = `<g stroke="#0b0d0f" stroke-width="2.5" stroke-linecap="round" fill="none"><path d="M${L + 44} 222 Q150 205 172 208"/><path d="M180 222 Q215 204 ${R - 62} 210"/></g>`;
+    const roof = type === "Pickup" ? "" : `<rect x="${L + 42}" y="240" width="${R - L - 84}" height="${g1 - 256}" rx="22" fill="rgba(255,255,255,.07)" stroke="rgba(0,0,0,.35)" stroke-width="2"/>
+      <path d="M180 ${g1 - 34} l6 18 q-6 5 -12 0z" fill="#0d1013" stroke="rgba(255,255,255,.35)"/>`;
+    const extras = {
+      Sedan: `<path d="M${L + 28} ${g2 + 13} Q180 ${g2 + 20} ${R - 28} ${g2 + 13}" fill="none" stroke="url(#chrome)" stroke-width="3"/>`,
+      Hatchback: `<path d="M${L + 30} ${g1 - 6} Q180 ${g1 - 16} ${R - 30} ${g1 - 6} L${R - 40} ${g1 + 3} Q180 ${g1 - 3} ${L + 40} ${g1 + 3}Z" fill="#101316" stroke="rgba(255,255,255,.4)"/>`,
+      SUV: both((x, d) => `<path d="M${x + 25 * d} 240 V${g1 - 14}" stroke="url(#chrome)" stroke-width="7" stroke-linecap="round"/>
+        <path d="M${x + 25 * d} 264 v12 M${x + 25 * d} ${g1 - 50} v12" stroke="#1a1f23" stroke-width="9"/>`),
+      Pickup: `<rect x="${L + 12}" y="398" width="${R - L - 24}" height="${rear - 408}" rx="6" fill="#14171a" stroke="url(#chrome)" stroke-width="4"/>
+        <path d="${Array.from({ length: 9 }, (_, i) => `M${L + 24 + i * 25} 406 V${rear - 16}`).join(" ")}" stroke="#343b41" stroke-width="4"/>
+        <rect x="${L + 10}" y="392" width="${R - L - 20}" height="9" rx="4" fill="url(#chrome)" stroke="#0a0c0e"/>`
+    }[type];
+    const lamps = both((x, d) => `<path d="M${x + 14 * d} 84 q${15 * d} -15 ${40 * d} -13 l${-5 * d} 13 q${-19 * d} 0 ${-31 * d} 9z" fill="#10151a" stroke="url(#chrome)" stroke-width="2"/>
+      <path class="lamp" d="M${x + 19 * d} 85 q${12 * d} -10 ${30 * d} -9" fill="none" stroke="#eafcff" stroke-width="3.5" stroke-linecap="round"/>
+      <circle class="lamp" cx="${x + 27 * d}" cy="86" r="4" fill="#fff3b0"/>`);
+    const tail = both((x, d) => `<rect class="tail" x="${x + (d > 0 ? 10 : -52)}" y="${rear - 11}" width="42" height="9" rx="4.5" fill="#ff2a1f" stroke="#5a0803" stroke-width="2"/>
+      <path d="M${x + 16 * d} ${rear - 8} h${24 * d}" stroke="#ffc2bd" stroke-width="1.8" stroke-linecap="round"/>`);
+    const exhaust = both((x, d) => `<rect x="${x + (d > 0 ? 40 : -60)}" y="${rear + 1}" width="20" height="9" rx="4" fill="url(#chrome)" stroke="#0a0c0e"/>`);
+    return `<ellipse cx="180" cy="${(70 + rear) / 2 + 12}" rx="${(R - L) / 2 + 36}" ry="${(rear - 70) / 2 + 30}" fill="url(#ground)"/>
+      ${wheels}${exhaust}
+      <path d="${body}" fill="#000" opacity=".45" transform="translate(7 12)"/>
+      <path d="${body}" fill="${paint}"/>
+      <path d="${body}" fill="url(#shade)"/>
+      <path d="${body}" fill="url(#lacquer)"/>
+      <path d="${body}" fill="none" stroke="url(#chrome)" stroke-width="2.5"/>
+      <clipPath id="shell"><path d="${body}"/></clipPath>
+      ${arches}${hood}${doors}${grille}${mirrors}${roof}${glass}${sideGlass}${wipers}${extras}${lamps}${tail}
+      <g clip-path="url(#shell)" aria-hidden="true"><path class="glint" d="M${L - 20} 20 h46 l-60 70 h-46z" fill="#fff" style="animation-delay:-${(performance.now() % 7000 / 1000).toFixed(2)}s"/></g>`;
+  }
+
+  function renderVehicle(enc, arriving) {
+    const label = enc.documents.stnk.vehicleType;
+    const type = CHASSIS[label] ? label : "Sedan";
+    const c = CHASSIS[type];
+    const sel = (isSelected("plate", "Physical Plate") ? " sel" : "") + (marks["Physical Plate"] ? ` v-${marks["Physical Plate"]}` : "");
+    const py = c.rear + 18;
+    // Keep the outgoing car as an inert copy so it can drive off while the next one arrives.
+    const old = arriving && !calm.matches ? $("vehicle").querySelector(".car:not(.leaving)") : null;
+    $("vehicle").innerHTML = `
+      <svg viewBox="0 0 360 580" role="group" aria-label="Top-down ${esc(label)} schematic">
+        <defs>
+          <linearGradient id="lacquer" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset=".18" stop-color="#fff" stop-opacity=".04"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset=".62" stop-color="#fff" stop-opacity=".16"/><stop offset=".66" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></linearGradient>
+          <linearGradient id="chrome" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="360" y2="580"><stop offset="0" stop-color="#f7fbfd"/><stop offset=".2" stop-color="#7c8890"/><stop offset=".35" stop-color="#eef4f7"/><stop offset=".55" stop-color="#6b767e"/><stop offset=".75" stop-color="#dfe7eb"/><stop offset="1" stop-color="#77828a"/></linearGradient>
+          <radialGradient id="ground"><stop offset=".55" stop-color="#000" stop-opacity=".6"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+          <linearGradient id="shade" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".6"/><stop offset=".22" stop-color="#000" stop-opacity="0"/><stop offset=".48" stop-color="#fff" stop-opacity=".22"/><stop offset=".78" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".6"/></linearGradient>
+          <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0c1c26"/><stop offset=".38" stop-color="#1d3b4b"/><stop offset=".45" stop-color="#a8d4e6"/><stop offset=".53" stop-color="#234656"/><stop offset=".66" stop-color="#5f8ea3"/><stop offset=".72" stop-color="#132a37"/><stop offset="1" stop-color="#08131a"/></linearGradient>
+          <linearGradient id="beamcone" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ffdf8a" stop-opacity=".55"/><stop offset="1" stop-color="#ffdf8a" stop-opacity="0"/></linearGradient>
+          <linearGradient id="recess" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".9"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient>
+        </defs>
+        <g fill="none" stroke="#e5ac12" stroke-opacity=".32" stroke-width="9" aria-hidden="true">
+          ${[150, 214, 278, 342, 406, 470].map(y => `<path d="M6 ${y + 22} L22 ${y} L38 ${y + 22} M322 ${y + 22} L338 ${y} L354 ${y + 22}"/>`).join("")}
+          <path d="M45 8 V572 M315 8 V572" stroke="#cfd6da" stroke-opacity=".25" stroke-width="3" stroke-dasharray="18 12"/>
+        </g>
+        <g class="car">
+          <g fill="url(#beamcone)" aria-hidden="true">
+            <path d="M${c.left + 20} 80 L8 0 L128 0 L${c.left + 50} 72Z"/><path d="M${340 - c.left} 80 L352 0 L232 0 L${310 - c.left} 72Z"/></g>
+          ${chassisSvg(type, enc.paint ||= PAINTS[Math.floor(Math.random() * PAINTS.length)])}
+          ${Object.keys(enc.carZones).map(k => zoneSvg(k, enc.carZones[k], type)).join("")}
+          <g class="plate${sel}" role="button" tabindex="0" data-type="plate" data-value="${esc(enc.physicalPlate)}" data-label="Physical Plate" data-key="Physical Plate" aria-label="Physical plate ${esc(enc.physicalPlate)}">
+            <rect x="92" y="${py + 4}" width="176" height="48" rx="6" fill="#000" opacity=".6"/>
+            <rect class="face" x="90" y="${py}" width="180" height="48" rx="6"/>
+            <rect class="inner" x="96" y="${py + 6}" width="168" height="36" rx="3"/>
+            <text x="181.5" y="${py + 34}" font-size="24" font-weight="900" style="fill:#000" aria-hidden="true">${esc(enc.physicalPlate)}</text>
+            <text class="num" x="180" y="${py + 32}" font-size="24" font-weight="900">${esc(enc.physicalPlate)}</text>
+            <g fill="#8d979d"><circle cx="102" cy="${py + 24}" r="2.5"/><circle cx="258" cy="${py + 24}" r="2.5"/></g>
+          </g>
+        </g>
+        <rect x="112" y="10" width="136" height="30" rx="5" fill="#05080a" stroke="#e5ac12" stroke-width="2"/>
+        <text x="180" y="31" font-size="16" font-weight="900" letter-spacing="3">${esc(label.toUpperCase())}</text>
+      </svg>`;
+    openedZones = new Set(Object.keys(enc.carZones).filter(k => enc.carZones[k].searched));
+    if (old) {
+      for (const el of [old, ...old.querySelectorAll("*")])
+        for (const a of ["data-zone", "data-type", "data-value", "data-label", "data-key", "role", "tabindex", "aria-label"]) el.removeAttribute(a);
+      old.setAttribute("class", "leaving");
+      old.setAttribute("aria-hidden", "true");
+      old.addEventListener("animationend", () => old.remove());
+      $("vehicle").querySelector(".car").after(old);
+    }
+  }
+
+  // Concealed items are left out of the page entirely until the scanner is on.
+  function renderTray(luggage, reveal) {
+    $("tray").classList.toggle("xray", xrayOn);
+    $("slots").innerHTML = luggage.filter(item => xrayOn || !item.hidden).map((item, i) =>
+      `<div class="slot${item.hidden ? ` found${reveal ? " reveal" : ""}` : ""}" style="--i:${i}">${item.hidden ? `${t("⚠ HIDDEN")}<br>` : ""}${esc(t(item.name))}</div>`
+    ).join("");
+    $("xray").setAttribute("aria-pressed", xrayOn);
+    $("xray").textContent = t(`X-RAY SCANNER: ${xrayOn ? "ON" : "OFF"}`);
+  }
+
+  // While the shift is failed, everything behind the overlay is inert (no clicks, focus or keys).
+  function renderGameOver() {
+    const over = state.gameOver;
+    document.querySelectorAll(".hud, .alerts, .shop, main").forEach(el => el.inert = over);
+    $("fail").hidden = !over;
+    if (!over) return;
+    $("lastRunScore").textContent = state.lastRunScore;
+    $("finalScore").textContent = state.score;
+    $("restart").focus();
+  }
+
+  let noticeTimer;
+  function renderNotice() {
+    if (!state.notice) return;
+    $("notice").textContent = t(state.notice);
+    state.notice = "";
+    $("notice").classList.add("show");
+    clearTimeout(noticeTimer);
+    noticeTimer = setTimeout(() => $("notice").classList.remove("show"), 3200);
+  }
+
+  // The player's own notes: nothing is ticked for them, and a mark is not evidence.
+  const CHECKS = [
+    ["expiry", "ID expiry"], ["name", "Owner name"], ["idCity", "ID city code"], ["gender", "ID gender"],
+    ["simName", "SIM name"], ["simNo", "SIM number"], ["simClass", "SIM class"], ["simExpiry", "SIM expiry"],
+    ["region", "Plate region"], ["plate", "Car plate"], ["vinPlate", "VIN plate"], ["vinCity", "VIN city"],
+    ["vinType", "VIN type"], ["vinBirth", "VIN birth"], ["luggage", "Luggage X-ray"], ["car", "Car search"]
+  ];
+
+  function renderChecklist() {
+    const box = $("checks");
+    if (!box.children.length) {
+      box.innerHTML = CHECKS.map(([key, label]) =>
+        `<li><button type="button" class="check" data-check="${key}" data-key="check-${key}"><i aria-hidden="true"></i><span></span></button></li>`).join("");
+    }
+    let done = 0;
+    CHECKS.forEach(([key, label], i) => {
+      const button = box.children[i].firstElementChild;
+      const mark = marked[key] || "";
+      const cls = `check${mark ? ` ${mark}` : ""}`;
+      if (button.className !== cls) button.className = cls;
+      button.firstElementChild.textContent = { ok: "✓", bad: "✕" }[mark] || "";
+      button.lastElementChild.textContent = t(label);
+      button.setAttribute("aria-label", `${t(label)}: ${t({ ok: "passed", bad: "failed" }[mark] || "not marked")}`);
+      if (mark) done++;
+    });
+    $("tally").textContent = `${done}/${CHECKS.length}`;
+  }
+
+  function render() {
+    const enc = state.currentEncounter;
+    if (!enc) return;
+    const arrived = enc !== shownEncounter;
+    // Set before rebuilding, so only a new arrival plays the entrance.
+    document.querySelector("main").classList.toggle("enter", arrived);
+    if (arrived) {
+      shownEncounter = enc;
+      xrayOn = false;
+      openedZones = new Set();
+      loggedLines = new Set();
+      clearLinks();
+      marked = {};
+    }
+    const focusKey = document.activeElement?.dataset?.key;
+    renderHud();
+    renderUpgrades();
+    renderDocuments(enc.documents);
+    renderVehicle(enc, arrived);
+    renderTray(enc.luggage);
+    $("regions").innerHTML = DB.regions
+      .map(r => `<tr><td>${esc(r.city)}</td><td>${esc(r.cityCode)}</td><td>${esc(r.platePrefix)}</td></tr>`).join("");
+    $("vinTypes").textContent = `${t("TYPE")}: ` + Object.entries(VEHICLE_CODES).map(([name, code]) => `${code} ${name}`).join(", ");
+    $("simClasses").textContent = `${t("SIM class")}: ` + Object.entries(SIM_CLASSES).map(([name, code]) => `${name} ${code}`).join(", ");
+    if (focusKey) document.querySelector(`[data-key="${focusKey}"]`)?.focus();
+    renderChecklist();
+    renderNotice();
+    renderGameOver();
+    saveGame();
+  }
+
+  // Pairs the game has a rule for. Anything else is reported as "no check", never as a match.
+  const comparable = (a, b) => a.label !== b.label && (a.type === b.type ||
+    ["gender pass_id", "ktp_city pass_id", "plate stnk_city", "plate vin", "pass_id vin", "stnk_city vin", "vehicle_type vin", "pass_id sim_no", "sim_class vehicle_type"].includes([a.type, b.type].sort().join(" ")));
+
+  function clearLinks() {
+    linkTimers.forEach(clearTimeout);
+    marks = {};
+    $("links").replaceChildren();
+    $("date").parentElement.classList.remove("v-ok", "v-bad");
+    document.querySelectorAll(".v-ok, .v-bad, .v-none").forEach(el => el.classList.remove("v-ok", "v-bad", "v-none"));
+  }
+
+  const itemFor = label => label === "date" ? $("date").parentElement : document.querySelector(`[data-key="${label}"]`);
+
+  function drawLink(fromLabel, toLabel, result) {
+    const from = itemFor(fromLabel), to = itemFor(toLabel);
+    if (!from || !to) return;
+    const box = el => {
+      const r = el.getBoundingClientRect();
+      return { l: r.left + scrollX, r: r.right + scrollX, x: r.left + scrollX + r.width / 2, y: r.top + scrollY + r.height / 2, t: r.top + scrollY, b: r.bottom + scrollY };
+    };
+    const a = box(from), b = box(to);
+    let p0, p1, p2, p3;
+    if (b.l > a.r || a.l > b.r) {
+      // Side by side: join the facing edges.
+      const dir = b.x > a.x ? 1 : -1;
+      p0 = [dir > 0 ? a.r : a.l, a.y];
+      p3 = [dir > 0 ? b.l : b.r, b.y];
+      const reach = Math.max(40, Math.abs(p3[0] - p0[0]) / 2);
+      p1 = [p0[0] + dir * reach, p0[1]];
+      p2 = [p3[0] - dir * reach, p3[1]];
+    } else {
+      // Stacked in one column: loop out past the right edge, kept on screen.
+      p0 = [a.r, a.y];
+      p3 = [b.r, b.y];
+      const out = Math.min(Math.max(a.r, b.r) + 70, document.documentElement.clientWidth - 8);
+      p1 = [out, p0[1]];
+      p2 = [out, p3[1]];
+    }
+    const mid = [0, 1].map(i => (p0[i] + 3 * p1[i] + 3 * p2[i] + p3[i]) / 8);
+    const d = `M${p0} C${p1} ${p2} ${p3}`;
+    const icon = { ok: "M-7 1 L-2 6 L8 -5", bad: "M-6 -6 L6 6 M6 -6 L-6 6", none: "M-7 0 H7" }[result];
+    $("links").innerHTML = `<g class="link ${result}">
+      <path class="under" pathLength="1" d="${d}"/><path class="wire" pathLength="1" d="${d}"/>
+      <circle class="dot" cx="${p0[0]}" cy="${p0[1]}" r="5"/><circle class="dot" cx="${p3[0]}" cy="${p3[1]}" r="5"/>
+      <g transform="translate(${mid})"><g class="badge"><circle r="17"/><path pathLength="1" d="${icon}"/></g></g>
+    </g>`;
+  }
+
+  function showVerdict(first, second, result) {
+    const toDate = first === "date";
+    marks = { [second]: result };
+    if (!toDate) marks[first] = result;
+    itemFor(first)?.classList.add(`v-${result}`);
+    itemFor(second)?.classList.add(`v-${result}`);
+    drawLink(first, second, result);
+    const words = { ok: "Match", bad: "Mismatch", none: "No rule compares these" }[result];
+    $("verdict").textContent = `${t(words)}: ${t(toDate ? "current date" : first)}, ${t(second)}`;
+    // The line fades after a moment; the coloured marks stay until the next pick.
+    linkTimers = [
+      setTimeout(() => $("links").firstElementChild?.classList.add("gone"), 2600),
+      setTimeout(() => $("links").replaceChildren(), 3300)
+    ];
+  }
+
+  // Runs the game's own comparison and reports whether it logged a violation, even a repeated one.
+  function pick({ type, value, label }) {
+    const first = state.selectedClues[0];
+    clearLinks();
+    const original = logViolation;
+    let flagged = false;
+    logViolation = msg => { flagged = true; original(msg); };
+    try {
+      selectClue(type, value, label);
+    } finally {
+      logViolation = original;
+    }
+    if (type === "expiry") {
+      // Expiry is checked against today's date, so it never waits for a second pick.
+      if (!flagged) { state.selectedClues = []; render(); }
+      showVerdict("date", label, flagged ? "bad" : "ok");
+    } else if (first && first.label !== label) {
+      showVerdict(first.label, label, flagged ? "bad" : comparable(first, { type, label }) ? "ok" : "none");
+    }
+  }
+
+  function activate(target) {
+    const clue = target.closest("[data-type]");
+    if (clue) return pick(clue.dataset);
+    const zone = target.closest("[data-zone]");
+    if (zone) inspectCarZone(zone.dataset.zone);
+  }
+
+  // Each tap cycles a line through pass, fail and blank.
+  $("checks").addEventListener("click", e => {
+    const key = e.target.closest("[data-check]")?.dataset.check;
+    if (!key) return;
+    marked[key] = { undefined: "ok", ok: "bad", bad: undefined }[marked[key]];
+    renderChecklist();
+    saveGame();
+  });
+  $("upgrades").addEventListener("click", e => {
+    const button = e.target.closest("[data-upgrade]");
+    if (button) buyUpgrade(button.dataset.upgrade);
+  });
+  document.querySelector("main").addEventListener("click", e => activate(e.target));
+  // SVG groups are not native buttons, so map Enter and Space to activation.
+  document.querySelector("main").addEventListener("keydown", e => {
+    if ((e.key === "Enter" || e.key === " ") && e.target.matches("g[role=button]")) {
+      e.preventDefault();
+      activate(e.target);
+    }
+  });
+  $("xray").addEventListener("click", () => {
+    xrayOn = !xrayOn;
+    document.querySelector("main").classList.remove("enter");
+    if (xrayOn) scanLuggage();
+    renderTray(state.currentEncounter.luggage, true);
+  });
+  // Line positions are measured once, so drop them when the layout changes.
+  addEventListener("resize", () => $("links").replaceChildren());
+  $("noteToggle").addEventListener("click", () => {
+    settings.noteClosed = !settings.noteClosed;
+    applySettings();
+    saveGame();
+  });
+
+  $("bookToggle").addEventListener("click", () => {
+    $("links").replaceChildren();
+    const open = $("book").classList.toggle("open");
+    $("bookToggle").setAttribute("aria-expanded", open);
+    $("bookHint").textContent = t(open ? "CLOSE" : "OPEN");
+  });
+  $("approve").addEventListener("click", () => makeDecision(true));
+  $("deny").addEventListener("click", () => makeDecision(false));
+  $("restart").addEventListener("click", resetShift);
+
+  // Progress and settings live in one cookie, so they survive a reload on this browser.
+  const SAVE_KEY = "bc_save";
+  const KEPT = ["day", "score", "strikes", "maxStrikes", "waiversBought", "upgrades", "gameOver", "lastRunScore"];
+  let erasing = false;
+
+  function saveGame() {
+    if (erasing || !state.currentEncounter) return;
+    const data = {
+      v: 1, settings, marked, enc: state.currentEncounter, found: state.discoveredViolations,
+      progress: Object.fromEntries(KEPT.map(key => [key, state[key]]))
+    };
+    // Only what a cookie cannot hold is escaped, to stay well under the 4 KB limit.
+    const value = JSON.stringify(data).replace(/[%;]|[^\x20-\x7e]/g, c => encodeURIComponent(c));
+    document.cookie = `${SAVE_KEY}=${value}; max-age=31536000; path=/; SameSite=Lax`;
+  }
+
+  function loadGame() {
+    const stored = document.cookie.split("; ").find(part => part.startsWith(`${SAVE_KEY}=`));
+    if (!stored) return null;
+    try {
+      const data = JSON.parse(decodeURIComponent(stored.slice(SAVE_KEY.length + 1)));
+      return data.v === 1 && data.enc?.documents?.sim && data.progress && Array.isArray(data.found) ? data : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function applySettings() {
+    document.documentElement.lang = settings.lang;
+    document.body.classList.toggle("no-hints", !settings.hints);
+    document.querySelectorAll("[data-i18n]").forEach(el => el.textContent = t(el.dataset.i18n));
+    $("hintsBtn").textContent = t(`Hints: ${settings.hints ? "On" : "Off"}`);
+    $("hintsBtn").setAttribute("aria-pressed", settings.hints);
+    $("langBtn").innerHTML = ["en", "id"].map(code => `<span${settings.lang === code ? ' class="on"' : ""}>${code.toUpperCase()}</span>`).join(" · ");
+    $("bookHint").textContent = t($("book").classList.contains("open") ? "CLOSE" : "OPEN");
+    $("noteBody").parentElement.classList.toggle("closed", settings.noteClosed);
+    document.querySelector(".deck").classList.toggle("note-closed", settings.noteClosed);
+    $("noteToggle").setAttribute("aria-expanded", !settings.noteClosed);
+    $("cookie").hidden = settings.noticeSeen;
+  }
+
+  function changeSettings(changes) {
+    Object.assign(settings, changes);
+    $("links").replaceChildren();
+    applySettings();
+    render();
+  }
+
+  let step = 0;
+  function showStep() {
+    const [selector, en, id] = TOUR[step];
+    const [title, text] = settings.lang === "id" ? id : en;
+    $("tourTitle").textContent = title;
+    $("tourText").textContent = text;
+    $("tourCount").textContent = `${step + 1}/${TOUR.length}`;
+    document.querySelectorAll("[data-lang]").forEach(b => b.setAttribute("aria-pressed", b.dataset.lang === settings.lang));
+    $("tourCookie").hidden = step !== 0;
+    $("tourBack").hidden = step === 0;
+    $("tourNext").textContent = t(step === TOUR.length - 1 ? "Start shift" : "Next");
+    placeStep();
+    $("tourNext").focus();
+  }
+
+  // Light up the step's target and put the card beside it, or over the far half of the screen.
+  function placeStep() {
+    const target = TOUR[step][0] && document.querySelector(TOUR[step][0]);
+    const spot = $("spot"), card = $("tourCard");
+    const vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight;
+    if (!target) {
+      spot.style.cssText = "left:50%;top:50%;width:0;height:0;border:0";
+      card.style.cssText = `left:${(vw - card.offsetWidth) / 2}px;top:${Math.max(8, (vh - card.offsetHeight) / 2)}px`;
+      return;
+    }
+    target.scrollIntoView({ block: target.offsetHeight > vh * .6 ? "start" : "center", behavior: "instant" });
+    const r = target.getBoundingClientRect();
+    spot.style.cssText = `left:${r.left - 6}px;top:${r.top - 6}px;width:${r.width + 12}px;height:${r.height + 12}px`;
+    const w = card.offsetWidth, h = card.offsetHeight;
+    const clamp = (value, max) => Math.max(8, Math.min(value, max - 8));
+    let x = (vw - w) / 2, y = r.top + r.height / 2 > vh / 2 ? 8 : vh - h - 8;
+    if (vw - r.right >= w + 24) [x, y] = [r.right + 16, clamp(r.top, vh - h)];
+    else if (r.left >= w + 24) [x, y] = [r.left - w - 16, clamp(r.top, vh - h)];
+    else if (vh - r.bottom >= h + 24) y = r.bottom + 14;
+    else if (r.top >= h + 24) y = r.top - h - 14;
+    card.style.cssText = `left:${x}px;top:${y}px`;
+  }
+
+  function openTutorial() {
+    step = 0;
+    $("links").replaceChildren();
+    $("tutorial").showModal();
+    showStep();
+  }
+
+  $("tutorialBtn").addEventListener("click", openTutorial);
+  $("hintsBtn").addEventListener("click", () => changeSettings({ hints: !settings.hints }));
+  $("langBtn").addEventListener("click", () => changeSettings({ lang: settings.lang === "en" ? "id" : "en" }));
+  $("cookieOk").addEventListener("click", () => changeSettings({ noticeSeen: true }));
+  $("wipeBtn").addEventListener("click", () => {
+    if (!confirm(t("Delete your saved progress and start over?"))) return;
+    erasing = true;
+    document.cookie = `${SAVE_KEY}=; max-age=0; path=/; SameSite=Lax`;
+    location.reload();
+  });
+  $("tourNext").addEventListener("click", () => {
+    if (step === TOUR.length - 1) return $("tutorial").close();
+    step++;
+    showStep();
+  });
+  document.querySelectorAll("[data-lang]").forEach(button => button.addEventListener("click", () => {
+    changeSettings({ lang: button.dataset.lang });
+    showStep();
+    button.focus();
+  }));
+  $("tourBack").addEventListener("click", () => { step--; showStep(); });
+  $("tourSkip").addEventListener("click", () => $("tutorial").close());
+  // Also fired by Escape.
+  $("tutorial").addEventListener("close", () => {
+    scrollTo(0, 0);
+    changeSettings({ tutorialSeen: true });
+  });
+  addEventListener("resize", () => { if ($("tutorial").open) placeStep(); });
+
+  if (typeof generatePerson === "function" && typeof generateVIN === "function" && typeof generateEncounter === "function") {
+    const saved = loadGame();
+    if (saved) Object.assign(settings, saved.settings);
+    applySettings();
+    if (saved) {
+      for (const key of KEPT) if (key in saved.progress) state[key] = saved.progress[key];
+      state.currentEncounter = saved.enc;
+      state.selectedClues = [];
+      state.discoveredViolations = saved.found;
+      render();
+      marked = saved.marked || {};
+      renderChecklist();
+      saveGame();
+    } else {
+      generateEncounter();
+    }
+    if (!settings.tutorialSeen && !state.gameOver) openTutorial();
+  } else {
+    $("alerts").classList.add("hot");
+    $("alerts").textContent = "SYSTEM FAULT: names.js, VIN.js or game.js failed to load. Check the browser console.";
+    document.querySelectorAll("main button").forEach(b => b.disabled = true);
+  }
+</script>
+</body>
+</html>

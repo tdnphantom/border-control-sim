@@ -1,0 +1,9 @@
+services:
+  game:
+    image: nginx:alpine
+    container_name: border-control-dev
+    ports:
+      - "4717:80"
+    volumes:
+      - ./public:/usr/share/nginx/html:ro
+    restart: unless-stopped

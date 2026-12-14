@@ -310,6 +310,86 @@
   #tourCount { flex: 1; color: var(--dim); font-size: 12px; }
   .stamps { display: flex; flex-direction: column; gap: 18px; }
 
+  /* Phones: papers slide out from the left edge; stamps and rule book stay in reach. Desktop is untouched. */
+  .pull { display: none; }
+  @media (max-width: 900px) {
+    body { padding: 8px 8px 120px 42px; }
+    h2 { margin-bottom: 6px; }
+
+    .hud, #upgrades { display: flex; flex-wrap: nowrap; overflow-x: auto; white-space: nowrap; overscroll-behavior-x: contain; scrollbar-width: none; }
+    .hud { gap: 6px; margin-bottom: 8px; }
+    .hud > * { flex: none; }
+    .hud .panel { padding: 6px 8px; }
+    .stat small { margin-bottom: 3px; font-size: 10px; letter-spacing: .08em; }
+    .readout { flex-wrap: nowrap; min-height: 30px; padding: 2px 8px; }
+    .readout b { font-size: 16px; }
+    .pips { flex-wrap: nowrap; gap: 6px; }
+    .pip { width: 14px; height: 14px; }
+    .menu { display: flex; align-items: center; gap: 6px; }
+    .menu button { min-height: 40px; }
+    .alerts { min-height: 0; margin-bottom: 8px; padding: 8px 10px; font-size: 12px; }
+    .shop { margin-bottom: 8px; padding: 6px; }
+    .shop h2 { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+    #upgrades { gap: 6px; padding: 3px; }
+    .buy { flex: none; }
+
+    main { gap: 8px; }
+    main > .col:last-child { display: contents; }   /* only the fixed stamps are left in it */
+
+    /* The stack. The container ignores taps so only the cards and their tabs catch them. */
+    #documents { position: fixed; top: 8px; left: 0; z-index: 40; width: min(calc(100vw - 44px), 340px); gap: 5px; pointer-events: none; }
+    #documents > .doc { position: relative; flex: none; width: 100%; padding-right: 34px; pointer-events: auto; touch-action: pan-y; transform: translateX(calc(-100% + 34px)); box-shadow: 0 4px 10px rgba(0,0,0,.55); transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1); }
+    #documents > .doc.open { z-index: 50; transform: translateX(8px); box-shadow: 0 10px 30px rgba(0,0,0,.8); }
+    .pull { display: block; position: absolute; top: 0; right: 0; bottom: 0; z-index: 1; width: 34px; border: 0; padding: 0; color: #fff; font: 700 10px var(--stencil); letter-spacing: .02em; text-shadow: 0 1px 1px rgba(0,0,0,.6); box-shadow: inset 1px 0 0 rgba(255,255,255,.25); }
+    .ktp .pull { background: linear-gradient(180deg, #1466ab, #0a4474); }
+    .sim .pull { background: linear-gradient(180deg, #4b5a63, #2c373e); }
+    .stnk .pull { background: linear-gradient(180deg, #9a2b20, #691a12); }
+    .doc header, .ktp header, .sim header { padding: 6px 10px; font-size: 12px; cursor: pointer; }
+    .doc .body, .sim .body { padding: 6px; gap: 8px; }
+    .photo { width: 46px; height: 58px; }
+    .field { min-height: 24px; padding: 1px 5px; font-size: 13px; }
+    .sim .field { min-height: 32px; }
+
+    /* The fourth drawer: the X-ray tray, moved under STNK by the script. */
+    #documents > .tray-panel { position: relative; flex: none; width: 100%; padding: 0 34px 0 0; pointer-events: auto; touch-action: pan-y; transform: translateX(calc(-100% + 34px)); transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1); }
+    #documents > .tray-panel.open { z-index: 50; transform: translateX(8px); box-shadow: 0 10px 30px rgba(0,0,0,.8); }
+    .tray-panel h2 { margin: 0; padding: 7px 10px; font-size: 12px; letter-spacing: .12em; color: var(--cyan); cursor: pointer; }
+    .tray-panel .pull { background: linear-gradient(180deg, #13808f, #2c4a55); }
+    .toggle { width: auto; min-height: 40px; margin: 0 6px 6px; font-size: 12px; }
+    .tray { flex: none; min-height: 96px; margin: 0 6px 6px; padding: 8px 14px; }
+    #slots { min-height: 0; grid-auto-rows: minmax(40px, auto); gap: 6px; }
+    .slot { min-height: 40px; padding: 4px 6px; font-size: 11px; line-height: 1.2; }
+    .tray-panel.alert:not(.open) .pull::after { content: ""; position: absolute; top: 7px; right: 7px; width: 9px; height: 9px; border-radius: 50%; background: var(--red); box-shadow: 0 0 0 2px #fff; animation: alert-dot 1.3s ease-in-out infinite; }
+    @keyframes alert-dot { 50% { box-shadow: 0 0 0 2px #fff, 0 0 10px 5px rgba(255,59,48,.8); } }
+
+    .bay { padding: 6px; }
+    .bay h2 { font-size: 11px; letter-spacing: .12em; }
+    .bay svg { max-height: max(340px, calc(100vh - 350px)); max-height: max(340px, calc(100dvh - 350px)); }
+    .checklist { margin-top: 12px; }
+
+    .stamps { position: fixed; right: 8px; bottom: 56px; z-index: 35; flex-direction: row; gap: 10px; }
+    .stamp { width: auto; min-height: 48px; margin: 0; padding: 8px 14px; font-size: 15px; letter-spacing: .08em; }
+
+    .book { position: fixed; left: 0; right: 0; bottom: 0; z-index: 45; max-height: 70vh; overflow: auto; padding: 5px 10px; border-radius: 10px 10px 0 0; box-shadow: 0 -8px 20px rgba(0,0,0,.7); }
+
+    /* Above the cards */
+    #links { z-index: 60; }
+    .cookie { z-index: 65; }
+    .toast { z-index: 66; }
+    .fail { z-index: 70; }
+  }
+  /* Short screens cannot hold the four drawers at full height: each tab gets an equal slot, and the
+     open drawer uses the whole height. A grid keeps the other slots still when one leaves the flow. */
+  @media (max-width: 900px) and (max-height: 760px) {
+    #documents { display: grid; grid-template-rows: repeat(4, minmax(0, 1fr)); top: 4px; bottom: 48px; }
+    #documents > [data-doc] { min-height: 0; overflow: hidden; }
+    #documents > [data-doc].open { position: fixed; top: 4px; left: 0; width: min(calc(100vw - 44px), 340px); max-height: calc(100vh - 8px); max-height: calc(100dvh - 8px); overflow-y: auto; }
+  }
+  /* Phones held sideways */
+  @media (max-width: 900px) and (max-height: 520px) {
+    .stamps { bottom: 50px; flex-direction: column; }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
     .tray.xray .beam { display: none; }
@@ -340,18 +420,21 @@
 <main>
   <div class="col">
     <div id="documents" class="col">
-      <article class="doc ktp">
+      <article class="doc ktp" data-doc="ktp">
+        <button type="button" class="pull" aria-expanded="false">KTP</button>
         <header><span data-i18n="KTP · ID CARD">KTP · ID CARD</span><span>RI</span><i class="holo" aria-hidden="true"></i></header>
         <div class="body">
           <svg class="photo" viewBox="0 0 60 76" aria-hidden="true"><circle cx="30" cy="28" r="14" fill="#4f5a5d"/><path d="M6 76c0-21 11-30 24-30s24 9 24 30z" fill="#4f5a5d"/></svg>
           <div class="fields" id="ktpFields"></div>
         </div>
       </article>
-      <article class="doc sim">
+      <article class="doc sim" data-doc="sim">
+        <button type="button" class="pull" aria-expanded="false">SIM</button>
         <header><span data-i18n="SIM · DRIVER LICENSE">SIM · DRIVER LICENSE</span><span>RI</span></header>
         <div class="body"><div class="fields" id="simFields"></div></div>
       </article>
-      <article class="doc stnk">
+      <article class="doc stnk" data-doc="stnk">
+        <button type="button" class="pull" aria-expanded="false">STNK</button>
         <header><span data-i18n="STNK · REGISTRATION">STNK · REGISTRATION</span><span id="stnkType"></span></header>
         <div class="body"><div class="fields" id="stnkFields"></div></div>
       </article>
@@ -393,7 +476,8 @@
   </section>
 
   <div class="col">
-    <section class="panel tray-panel grow">
+    <section class="panel tray-panel grow" data-doc="xray">
+      <button type="button" class="pull" aria-expanded="false">X-RAY</button>
       <h2 data-i18n="X-Ray Tray">X-Ray Tray</h2>
       <button type="button" class="toggle" id="xray" aria-pressed="false">X-RAY SCANNER: OFF</button>
       <div class="tray" id="tray"><div id="slots"></div><i class="beam" aria-hidden="true"></i></div>
@@ -459,6 +543,9 @@
   let marks = {};
   let linkTimers = [];
   let marked = {};          // checklist marks
+  const phone = matchMedia("(max-width: 900px)");
+  let activeMobileDoc = null;   // "ktp", "sim", "stnk" or "xray". Screen state only: not part of the game or the save.
+  let mobileNoteClosed = true;
   const settings = { lang: "en", hints: false, tutorialSeen: false, noticeSeen: false, noteClosed: false };
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -495,7 +582,7 @@
     "Stock Engine": "Mesin Standar", "Factory Foam": "Busa Pabrik", "Clean Fuel": "BBM Bersih",
     "Clothing": "Pakaian", "Toothbrush": "Sikat Gigi", "Laptop": "Laptop", "Snacks": "Camilan", "Spare Tire": "Ban Serep", "Jumper Cables": "Kabel Jumper",
     "Undeclared Currency": "Uang Tak Dilaporkan", "Fake Passports": "Paspor Palsu", "Illegal Electronics": "Elektronik Ilegal", "Narcotics": "Narkoba",
-    "X-Ray Tray": "Baki X-Ray", "X-RAY SCANNER: ON": "PEMINDAI X-RAY: NYALA", "X-RAY SCANNER: OFF": "PEMINDAI X-RAY: MATI", "⚠ HIDDEN": "⚠ TERSEMBUNYI",
+    "X-Ray Tray": "Baki X-Ray", "Contraband detected": "Barang terlarang terdeteksi", "X-RAY SCANNER: ON": "PEMINDAI X-RAY: NYALA", "X-RAY SCANNER: OFF": "PEMINDAI X-RAY: MATI", "⚠ HIDDEN": "⚠ TERSEMBUNYI",
     "APPROVE": "LOLOSKAN", "DENY / DETAIN": "TOLAK / TAHAN",
     "Checklist": "Daftar Periksa", "ID expiry": "Masa berlaku KTP", "Owner name": "Nama pemilik", "ID city code": "Kode kota NIK", "ID gender": "Kelamin di NIK",
     "SIM name": "Nama SIM", "SIM number": "Nomor SIM", "SIM class": "Golongan SIM", "SIM expiry": "Masa berlaku SIM", "Plate region": "Wilayah plat",
@@ -540,7 +627,8 @@
         if (m) { text = write(m); break; }
       }
     }
-    if (!settings.hints) {
+    // An X-ray find has no expected answer to hide, so it is always shown in full.
+    if (!settings.hints && !message.startsWith("X-Ray")) {
       text = message.slice(prefix.length).startsWith("Discrepancy") ? text.replace(/ \([^)]*\)/g, "") : text.split(":")[0];
     }
     return (settings.lang === "id" ? PREFIX[prefix] || prefix : prefix) + text;
@@ -809,6 +897,12 @@
     $("slots").innerHTML = luggage.filter(item => xrayOn || !item.hidden).map((item, i) =>
       `<div class="slot${item.hidden ? ` found${reveal ? " reveal" : ""}` : ""}" style="--i:${i}">${item.hidden ? `${t("⚠ HIDDEN")}<br>` : ""}${esc(t(item.name))}</div>`
     ).join("");
+    // With the drawer shut, its tab still says that the scanner is showing something hidden.
+    const found = xrayOn && luggage.some(item => item.hidden && item.illegal);
+    const tab = document.querySelector(".tray-panel .pull");
+    tab.closest(".tray-panel").classList.toggle("alert", found);
+    if (found) tab.setAttribute("aria-label", `X-RAY: ${t("Contraband detected")}`);
+    else tab.removeAttribute("aria-label");
     $("xray").setAttribute("aria-pressed", xrayOn);
     $("xray").textContent = t(`X-RAY SCANNER: ${xrayOn ? "ON" : "OFF"}`);
   }
@@ -908,7 +1002,11 @@
   const itemFor = label => label === "date" ? $("date").parentElement : document.querySelector(`[data-key="${label}"]`);
 
   function drawLink(fromLabel, toLabel, result) {
-    const from = itemFor(fromLabel), to = itemFor(toLabel);
+    const anchor = el => {
+      const card = phone.matches && el?.closest("[data-doc]");
+      return card && card.dataset.doc !== activeMobileDoc ? card.querySelector(".pull") : el;
+    };
+    const from = anchor(itemFor(fromLabel)), to = anchor(itemFor(toLabel));
     if (!from || !to) return;
     const box = el => {
       const r = el.getBoundingClientRect();
@@ -1014,11 +1112,64 @@
   });
   // Line positions are measured once, so drop them when the layout changes.
   addEventListener("resize", () => $("links").replaceChildren());
+  function applyNote() {
+    const closed = phone.matches ? mobileNoteClosed : settings.noteClosed;
+    $("noteBody").parentElement.classList.toggle("closed", closed);
+    document.querySelector(".deck").classList.toggle("note-closed", closed);
+    $("noteToggle").setAttribute("aria-expanded", !closed);
+  }
   $("noteToggle").addEventListener("click", () => {
-    settings.noteClosed = !settings.noteClosed;
-    applySettings();
+    if (phone.matches) mobileNoteClosed = !mobileNoteClosed;
+    else settings.noteClosed = !settings.noteClosed;
+    applyNote();
     saveGame();
   });
+
+  // Phone card stack. Only classes change, so a selected clue survives and render() leaves cards alone.
+  function applyDocs() {
+    // On a phone the tray joins the drawers; on a desktop it goes back above the stamps.
+    const tray = document.querySelector(".tray-panel");
+    if (phone.matches) { if (tray.parentElement !== $("documents")) $("documents").append(tray); }
+    else if (tray.parentElement === $("documents")) document.querySelector(".stamps").before(tray);
+    for (const card of document.querySelectorAll("[data-doc]")) {
+      const open = phone.matches && card.dataset.doc === activeMobileDoc;
+      card.classList.toggle("open", open);
+      card.querySelector(".pull").setAttribute("aria-expanded", open);
+      // What is off screen should not take focus or be read out.
+      for (const part of card.children) if (!part.classList.contains("pull")) part.inert = phone.matches && !open;
+    }
+  }
+  function setMobileDoc(doc) {
+    if (doc === activeMobileDoc) return;
+    activeMobileDoc = doc;
+    $("links").replaceChildren();
+    applyDocs();
+  }
+  $("documents").addEventListener("click", e => {
+    if (!phone.matches) return;
+    const card = e.target.closest("[data-doc]");
+    if (!card) return;
+    if (e.target.closest(".pull")) setMobileDoc(card.dataset.doc === activeMobileDoc ? null : card.dataset.doc);
+    else if (e.target.closest("header, h2")) setMobileDoc(null);
+  });
+  let swipeStart = null;
+  $("documents").addEventListener("touchstart", e => {
+    swipeStart = e.touches.length === 1 ? [e.touches[0].clientX, e.touches[0].clientY] : null;
+  }, { passive: true });
+  $("documents").addEventListener("touchend", e => {
+    if (!phone.matches || !swipeStart) return;
+    const dx = e.changedTouches[0].clientX - swipeStart[0], dy = e.changedTouches[0].clientY - swipeStart[1];
+    swipeStart = null;
+    if (dx < -40 && Math.abs(dx) > Math.abs(dy)) setMobileDoc(null);
+  }, { passive: true });
+  phone.addEventListener("change", () => {
+    $("links").replaceChildren();
+    applyNote();
+    applyDocs();
+  });
+  // The cards stay put while the page scrolls under them, so a drawn line would come loose.
+  addEventListener("scroll", () => { if (phone.matches) $("links").replaceChildren(); }, { passive: true, capture: true });
+  applyDocs();
 
   $("bookToggle").addEventListener("click", () => {
     $("links").replaceChildren();
@@ -1065,9 +1216,7 @@
     $("hintsBtn").setAttribute("aria-pressed", settings.hints);
     $("langBtn").innerHTML = ["en", "id"].map(code => `<span${settings.lang === code ? ' class="on"' : ""}>${code.toUpperCase()}</span>`).join(" · ");
     $("bookHint").textContent = t($("book").classList.contains("open") ? "CLOSE" : "OPEN");
-    $("noteBody").parentElement.classList.toggle("closed", settings.noteClosed);
-    document.querySelector(".deck").classList.toggle("note-closed", settings.noteClosed);
-    $("noteToggle").setAttribute("aria-expanded", !settings.noteClosed);
+    applyNote();
     $("cookie").hidden = settings.noticeSeen;
   }
 
@@ -1089,13 +1238,19 @@
     $("tourCookie").hidden = step !== 0;
     $("tourBack").hidden = step === 0;
     $("tourNext").textContent = t(step === TOUR.length - 1 ? "Start shift" : "Next");
+    if (phone.matches) {
+      setMobileDoc({ "#documents": "ktp", ".tray-panel": "xray" }[selector] || null);
+      setTimeout(placeStep, 250);   // again once the card has finished sliding
+    }
     placeStep();
     $("tourNext").focus();
   }
 
   // Light up the step's target and put the card beside it, or over the far half of the screen.
   function placeStep() {
-    const target = TOUR[step][0] && document.querySelector(TOUR[step][0]);
+    let selector = TOUR[step][0];
+    if (selector === "#documents" && phone.matches) selector = ".doc.ktp";
+    const target = selector && document.querySelector(selector);
     const spot = $("spot"), card = $("tourCard");
     const vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight;
     if (!target) {
@@ -1147,6 +1302,7 @@
   $("tourSkip").addEventListener("click", () => $("tutorial").close());
   // Also fired by Escape.
   $("tutorial").addEventListener("close", () => {
+    setMobileDoc(null);
     scrollTo(0, 0);
     changeSettings({ tutorialSeen: true });
   });
